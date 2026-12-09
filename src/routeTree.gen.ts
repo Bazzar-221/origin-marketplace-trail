@@ -10,33 +10,180 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as AccountRouteImport } from './routes/account'
+import { Route as CartRouteImport } from './routes/cart'
+import { Route as HelpRouteImport } from './routes/help'
+import { Route as MakerStoriesRouteImport } from './routes/maker-stories'
+import { Route as MarketplaceRouteImport } from './routes/marketplace'
+import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as QrScanRouteImport } from './routes/qr-scan'
+import { Route as SellRouteImport } from './routes/sell'
+import { Route as VerifyOriginRouteImport } from './routes/verify-origin'
+import { Route as WholesaleRouteImport } from './routes/wholesale'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartRoute = CartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MakerStoriesRoute = MakerStoriesRouteImport.update({
+  id: '/maker-stories',
+  path: '/maker-stories',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketplaceRoute = MarketplaceRouteImport.update({
+  id: '/marketplace',
+  path: '/marketplace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersRoute = OrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QrScanRoute = QrScanRouteImport.update({
+  id: '/qr-scan',
+  path: '/qr-scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SellRoute = SellRouteImport.update({
+  id: '/sell',
+  path: '/sell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyOriginRoute = VerifyOriginRouteImport.update({
+  id: '/verify-origin',
+  path: '/verify-origin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WholesaleRoute = WholesaleRouteImport.update({
+  id: '/wholesale',
+  path: '/wholesale',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
+  '/cart': typeof CartRoute
+  '/help': typeof HelpRoute
+  '/maker-stories': typeof MakerStoriesRoute
+  '/marketplace': typeof MarketplaceRoute
+  '/orders': typeof OrdersRoute
+  '/qr-scan': typeof QrScanRoute
+  '/sell': typeof SellRoute
+  '/verify-origin': typeof VerifyOriginRoute
+  '/wholesale': typeof WholesaleRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
+  '/cart': typeof CartRoute
+  '/help': typeof HelpRoute
+  '/maker-stories': typeof MakerStoriesRoute
+  '/marketplace': typeof MarketplaceRoute
+  '/orders': typeof OrdersRoute
+  '/qr-scan': typeof QrScanRoute
+  '/sell': typeof SellRoute
+  '/verify-origin': typeof VerifyOriginRoute
+  '/wholesale': typeof WholesaleRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
+  '/cart': typeof CartRoute
+  '/help': typeof HelpRoute
+  '/maker-stories': typeof MakerStoriesRoute
+  '/marketplace': typeof MarketplaceRoute
+  '/orders': typeof OrdersRoute
+  '/qr-scan': typeof QrScanRoute
+  '/sell': typeof SellRoute
+  '/verify-origin': typeof VerifyOriginRoute
+  '/wholesale': typeof WholesaleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/account'
+    | '/cart'
+    | '/help'
+    | '/maker-stories'
+    | '/marketplace'
+    | '/orders'
+    | '/qr-scan'
+    | '/sell'
+    | '/verify-origin'
+    | '/wholesale'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/about'
+    | '/account'
+    | '/cart'
+    | '/help'
+    | '/maker-stories'
+    | '/marketplace'
+    | '/orders'
+    | '/qr-scan'
+    | '/sell'
+    | '/verify-origin'
+    | '/wholesale'
+  id:
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/account'
+    | '/cart'
+    | '/help'
+    | '/maker-stories'
+    | '/marketplace'
+    | '/orders'
+    | '/qr-scan'
+    | '/sell'
+    | '/verify-origin'
+    | '/wholesale'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
+  AccountRoute: typeof AccountRoute
+  CartRoute: typeof CartRoute
+  HelpRoute: typeof HelpRoute
+  MakerStoriesRoute: typeof MakerStoriesRoute
+  MarketplaceRoute: typeof MarketplaceRoute
+  OrdersRoute: typeof OrdersRoute
+  QrScanRoute: typeof QrScanRoute
+  SellRoute: typeof SellRoute
+  VerifyOriginRoute: typeof VerifyOriginRoute
+  WholesaleRoute: typeof WholesaleRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +195,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart': {
+      id: '/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maker-stories': {
+      id: '/maker-stories'
+      path: '/maker-stories'
+      fullPath: '/maker-stories'
+      preLoaderRoute: typeof MakerStoriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/marketplace': {
+      id: '/marketplace'
+      path: '/marketplace'
+      fullPath: '/marketplace'
+      preLoaderRoute: typeof MarketplaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders': {
+      id: '/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qr-scan': {
+      id: '/qr-scan'
+      path: '/qr-scan'
+      fullPath: '/qr-scan'
+      preLoaderRoute: typeof QrScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sell': {
+      id: '/sell'
+      path: '/sell'
+      fullPath: '/sell'
+      preLoaderRoute: typeof SellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-origin': {
+      id: '/verify-origin'
+      path: '/verify-origin'
+      fullPath: '/verify-origin'
+      preLoaderRoute: typeof VerifyOriginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wholesale': {
+      id: '/wholesale'
+      path: '/wholesale'
+      fullPath: '/wholesale'
+      preLoaderRoute: typeof WholesaleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
+  AccountRoute: AccountRoute,
+  CartRoute: CartRoute,
+  HelpRoute: HelpRoute,
+  MakerStoriesRoute: MakerStoriesRoute,
+  MarketplaceRoute: MarketplaceRoute,
+  OrdersRoute: OrdersRoute,
+  QrScanRoute: QrScanRoute,
+  SellRoute: SellRoute,
+  VerifyOriginRoute: VerifyOriginRoute,
+  WholesaleRoute: WholesaleRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

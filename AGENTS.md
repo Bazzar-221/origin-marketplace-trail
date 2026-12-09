@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Catalogue demo data (products, categories, makers) lives in `src/data/catalog.ts`; components never hard-code products. Why: one place to swap for real data later.
+- Product browsing state (search, filters, tab, sort, view) lives in the URL via `parseBrowseSearch` in `src/lib/catalog-filters.ts`; `ProductBrowser` is controlled by `search` + `onChange`. Why: `/` and `/marketplace` share it and links can deep-link filters.
+- Filtering/sorting logic is the pure `filterProducts`; tests in `src/test/catalog-filters.test.ts`. Why: rules stay testable without rendering.
+- Cart, wishlist, currency and language come from `useShop()` (`src/lib/shop-context.tsx`), in memory only. Why: no accounts or backend yet.
+- Site chrome (`SiteHeader`, `SiteFooter`) is rendered once in `src/routes/__root.tsx`; pages render only their content.
+- Brand colours are tokens in `src/styles.css` (`primary` = forest, `gold`, `forest-deep`, `espresso`, `cream`); use `Button` variants `gold` / `outlineGold` rather than ad-hoc colours.
+- Photos are CDN pointers in `src/assets/*.asset.json`; import the pointer and use `.url`.
