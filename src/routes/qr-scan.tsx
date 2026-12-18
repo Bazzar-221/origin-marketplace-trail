@@ -24,7 +24,7 @@ function QrScan() {
       title="Scan In-Store QR"
       intro="Shopping in a duty-free or partner store? Scan the QR label on a product, or type the code printed beneath it, to see its maker and origin."
     >
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section
           aria-labelledby="scan-title"
           className="rounded-xl border border-border bg-card p-5 shadow-card"

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { LayoutGrid, List, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, LayoutGrid, List, SlidersHorizontal } from "lucide-react";
 
 import { ProductCard } from "@/components/shop/ProductCard";
 import { Button } from "@/components/ui/button";
@@ -47,13 +47,13 @@ function clean(input: Patch): BrowseSearch {
   return out;
 }
 
-const collectionTabs = (Object.keys(collectionLabels) as CollectionId[]).map((id) => ({
-  id: id as string,
+const collectionTabs = (["featured", "best", "new", "ette"] as CollectionId[]).map((id) => ({
+  id,
   label: collectionLabels[id],
 }));
 const merchantTypes = Object.keys(merchantTypeLabels) as MerchantType[];
-const sortIds = Object.keys(sortLabels) as SortId[];
-
+const sortIds: SortId[] = ["popular", "newest", "price-asc", "price-desc"];
+const sortOptions: Record<SortId, string> = { ...sortLabels, popular: "Popularity" };
 function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="mt-4">
@@ -113,17 +113,17 @@ function FilterPanel({
         </button>
       </div>
 
-      <FilterGroup title="Category">
+      <FilterGroup title="Product Categories">
         {categories.map((c) =>
           option("cat", c.id, c.shortName, products.filter((p) => p.category === c.id).length),
         )}
       </FilterGroup>
-      <FilterGroup title="Origin Country">
+      <FilterGroup title="Country of Origin / Region">
         {originOptions.map((o) =>
           option("origin", o, o, products.filter((p) => p.origin === o).length),
         )}
       </FilterGroup>
-      <FilterGroup title="Merchant Type">
+      <FilterGroup title="Brand / Merchant Type">
         {merchantTypes.map((m) =>
           option(
             "merchant",
@@ -158,6 +158,20 @@ function FilterPanel({
             Up to {formatPrice(price, currency)}
             {price >= MAX_PRICE_USD ? "+" : ""}
           </span>
+        </p>
+      </FilterGroup>
+      <FilterGroup title="Availability">
+        <div className="flex items-start gap-2">
+          <Checkbox id={`${idPrefix}-availability`} disabled aria-label="In stock availability" />
+          <label
+            htmlFor={`${idPrefix}-availability`}
+            className="cursor-not-allowed text-[13px] text-muted-foreground"
+          >
+            In stock
+          </label>
+        </div>
+        <p className="text-[11px] leading-4 text-muted-foreground">
+          Inventory data is not connected yet.
         </p>
       </FilterGroup>
       <p className="mt-4 text-[11px] leading-4 text-muted-foreground">
@@ -201,15 +215,20 @@ export function ProductBrowser({
   return (
     <div
       className={cn(
-        "grid gap-4 lg:grid-cols-[235px_minmax(0,1fr)]",
-        aside && "xl:grid-cols-[235px_minmax(0,1fr)_245px]",
+        "grid gap-5 lg:grid-cols-[250px_minmax(0,1fr)]",
+        aside && "xl:grid-cols-[250px_minmax(0,1fr)_245px]",
       )}
     >
-      <aside
-        aria-label="Product filters"
-        className="hidden self-start rounded-xl border border-border bg-card p-4 shadow-card lg:block"
-      >
-        <FilterPanel key={panelKey} idPrefix="side" search={search} update={update} reset={reset} />
+      <aside aria-label="Product filters" className="hidden self-start lg:block">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-card">
+          <FilterPanel
+            key={panelKey}
+            idPrefix="side"
+            search={search}
+            update={update}
+            reset={reset}
+          />
+        </div>
       </aside>
 
       <div className="min-w-0">
@@ -241,7 +260,7 @@ export function ProductBrowser({
             })}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="outline" size="sm" className="lg:hidden">
@@ -253,13 +272,15 @@ export function ProductBrowser({
                 <SheetHeader>
                   <SheetTitle className="sr-only">Filter products</SheetTitle>
                 </SheetHeader>
-                <FilterPanel
-                  key={panelKey}
-                  idPrefix="drawer"
-                  search={search}
-                  update={update}
-                  reset={reset}
-                />
+                <div className="rounded-xl border border-border bg-card p-4 shadow-card">
+                  <FilterPanel
+                    key={panelKey}
+                    idPrefix="drawer"
+                    search={search}
+                    update={update}
+                    reset={reset}
+                  />
+                </div>
               </SheetContent>
             </Sheet>
 
@@ -273,13 +294,13 @@ export function ProductBrowser({
               <SelectContent>
                 {sortIds.map((id) => (
                   <SelectItem key={id} value={id}>
-                    {sortLabels[id]}
+                    {sortOptions[id]}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
 
-            <div role="group" aria-label="Layout" className="hidden items-center gap-1 sm:flex">
+            <div role="group" aria-label="Layout" className="flex items-center gap-1">
               <button
                 type="button"
                 aria-label="Grid view"
@@ -323,8 +344,9 @@ export function ProductBrowser({
           </p>
         )}
 
-        <p className="sr-only" role="status">
-          {results.length} {results.length === 1 ? "product" : "products"} shown
+        <p className="mt-4 text-sm text-muted-foreground" role="status">
+          Showing <span className="font-semibold text-foreground">{results.length}</span>{" "}
+          {results.length === 1 ? "product" : "products"}
         </p>
 
         {results.length === 0 ? (
@@ -345,12 +367,13 @@ export function ProductBrowser({
           <div
             className={cn(
               "mt-3 grid gap-3",
-              view === "list" ? "grid-cols-1" : "grid-cols-2 md:grid-cols-3 2xl:grid-cols-4",
-              view === "grid" && (aside ? "xl:grid-cols-4" : "xl:grid-cols-4"),
+              view === "list"
+                ? "grid-cols-1"
+                : "grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5",
             )}
           >
             {results.map((p) => (
-              <ProductCard key={p.id} product={p} layout={view} />
+              <ProductCard key={p.id} product={p} layout={view} showTrustSignals={false} />
             ))}
           </div>
         )}

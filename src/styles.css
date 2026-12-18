@@ -96,7 +96,7 @@
   --gold: oklch(0.705 0.12 78.6);
   --gold-foreground: oklch(0.218 0.01 52.9);
   --gold-soft: oklch(0.938 0.034 82);
-  --background: oklch(0.98 0.005 78.3);
+  --background: oklch(0.963 0.013 85);
   --foreground: oklch(0.218 0.01 52.9);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.218 0.01 52.9);
@@ -104,9 +104,9 @@
   --popover-foreground: oklch(0.218 0.01 52.9);
   --primary: oklch(0.368 0.074 160.6);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.948 0.014 78.3);
+  --secondary: oklch(0.94 0.015 82);
   --secondary-foreground: oklch(0.218 0.01 52.9);
-  --muted: oklch(0.948 0.014 78.3);
+  --muted: oklch(0.94 0.015 82);
   --muted-foreground: oklch(0.46 0.016 60.3);
   --accent: oklch(0.938 0.034 82);
   --accent-foreground: oklch(0.218 0.01 52.9);
@@ -120,11 +120,11 @@
   --chart-3: oklch(0.314 0.062 164.4);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.502 0.016 60.3);
-  --sidebar: oklch(0.98 0.005 78.3);
+  --sidebar: oklch(0.963 0.013 85);
   --sidebar-foreground: oklch(0.218 0.01 52.9);
   --sidebar-primary: oklch(0.368 0.074 160.6);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.948 0.014 78.3);
+  --sidebar-accent: oklch(0.94 0.015 82);
   --sidebar-accent-foreground: oklch(0.218 0.01 52.9);
   --sidebar-border: oklch(0.907 0.02 77.3);
   --sidebar-ring: oklch(0.368 0.074 160.6);
@@ -169,6 +169,10 @@
 @layer base {
   * {
     border-color: var(--color-border);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
@@ -272,5 +276,37 @@
 
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+.home-reveal {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 550ms ease,
+    transform 550ms ease;
+}
+
+.home-reveal[data-revealed="false"] {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.home-reveal[data-revealed="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .home-reveal,
+  .home-reveal[data-revealed="false"],
+  .home-reveal[data-revealed="true"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

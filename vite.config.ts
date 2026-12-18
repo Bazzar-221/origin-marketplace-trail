@@ -9,6 +9,11 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+if (!process.env["LOVABLE_PREVIEW_HOST"]?.trim()) {
+  process.env["LOVABLE_PREVIEW_HOST"] =
+    "id-preview--d2fcfab3-0a3e-4edc-b7bf-3c3feced1b31.lovable.app";
+}
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).

@@ -2,10 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Minus, Plus, Trash2 } from "lucide-react";
 
 import { DemoNote, PageShell } from "@/components/site/PageShell";
+import {
+  ShoppingActionContent,
+  shoppingActionClass,
+} from "@/components/shop/ShoppingActionContent";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { products } from "@/data/catalog";
 import { formatPrice } from "@/lib/currency";
 import { useShop } from "@/lib/shop-context";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/cart")({
   head: () => cartHead(),
@@ -32,7 +37,7 @@ function Cart() {
     const qty = cart[p.id];
     return qty ? [{ product: p, qty }] : [];
   });
-  const subtotal = lines.reduce((sum, l) => sum + l.product.priceUsd * l.qty, 0);
+  const subtotal = lines.reduce((sum, { product, qty }) => sum + product.priceUsd * qty, 0);
 
   return (
     <PageShell title="Your Cart">
@@ -41,9 +46,9 @@ function Cart() {
           <p className="font-semibold">Your cart is empty.</p>
           <Link
             to="/marketplace"
-            className={buttonVariants({ variant: "default", className: "mt-4 rounded-full" })}
+            className={cn(buttonVariants({ variant: "default" }), "mt-4", shoppingActionClass)}
           >
-            Shop the marketplace
+            <ShoppingActionContent>Continue Shopping</ShoppingActionContent>
           </Link>
         </div>
       ) : (
@@ -56,17 +61,26 @@ function Cart() {
               >
                 <img
                   src={product.image}
-                  alt=""
+                  alt={product.name}
                   width={900}
                   height={675}
+                  loading="lazy"
                   className="aspect-square w-full rounded-lg object-cover"
                 />
                 <div className="min-w-0">
-                  <h2 className="truncate font-sans text-sm font-semibold">{product.name}</h2>
+                  <h2 className="font-sans text-sm font-semibold">{product.name}</h2>
                   <p className="text-[13px] text-muted-foreground">by {product.merchant}</p>
-                  <p className="mt-1 text-sm font-bold">
-                    {formatPrice(product.priceUsd * qty, currency)}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Variant: not specified in the demo catalog
                   </p>
+                  <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <p className="text-xs text-muted-foreground">
+                      Unit price: {formatPrice(product.priceUsd, currency)}
+                    </p>
+                    <p className="text-sm font-bold">
+                      Line total: {formatPrice(product.priceUsd * qty, currency)}
+                    </p>
+                  </div>
                 </div>
                 <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
                   <Button
@@ -109,14 +123,39 @@ function Cart() {
               <span>Subtotal</span>
               <span className="font-bold">{formatPrice(subtotal, currency)}</span>
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Shipping is calculated at checkout.
+            <div className="mt-4 space-y-3 border-y border-border py-3 text-xs">
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Shipping</span>
+                <span className="text-right font-medium">Not calculated</span>
+              </div>
+              <p className="leading-5 text-muted-foreground">
+                Carrier rates and delivery estimates are unavailable until a destination and
+                shipping integration are configured.
+              </p>
+            </div>
+            <p className="mt-3 flex justify-between gap-3 text-sm">
+              <span>Order total before shipping and taxes</span>
+              <span className="shrink-0 font-bold">{formatPrice(subtotal, currency)}</span>
             </p>
             <Button className="mt-4 w-full" disabled>
-              Checkout
+              Proceed to Checkout
             </Button>
             <div className="mt-3">
-              <DemoNote>payments aren't connected yet, so checkout is switched off.</DemoNote>
+              <DemoNote>
+                Checkout is unavailable because payment and shipping services are not connected.
+              </DemoNote>
+            </div>
+            <div className="mt-4">
+              <Link
+                to="/marketplace"
+                className={cn(
+                  buttonVariants({ variant: "default" }),
+                  shoppingActionClass,
+                  "w-full",
+                )}
+              >
+                <ShoppingActionContent>Continue Shopping</ShoppingActionContent>
+              </Link>
             </div>
           </aside>
         </div>

@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { BadgeCheck, CircleAlert } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 
+import { VerificationResult } from "@/components/shop/VerificationResult";
 import { Button } from "@/components/ui/button";
-import { findProductByCode, merchantTypeLabels, products, type Product } from "@/data/catalog";
+import { findProductByCode, products, type Product } from "@/data/catalog";
+import { normalizeVerificationCode } from "@/lib/verification";
 
 type Result =
   { status: "found"; product: Product; code: string } | { status: "missing"; code: string };
@@ -16,14 +18,20 @@ export function VerifyLookup({ scanned }: { scanned?: string }) {
   const [error, setError] = useState("");
 
   function check(raw: string) {
-    const value = raw.trim().toUpperCase();
+    const trimmed = raw.trim();
+    const value = normalizeVerificationCode(trimmed);
     if (!value) {
-      setError("Enter the code printed under the QR label.");
-      setResult(null);
-      return;
-    }
-    if (value.length > 64) {
-      setError("That code is too long.");
+      if (!trimmed) {
+        setError("Enter the code printed under the QR label.");
+      } else if (/^https?:\/\//i.test(trimmed)) {
+        setError(
+          "This QR contains a URL, which ORIGIN did not open. Enter the product code instead.",
+        );
+      } else if (trimmed.length > 64) {
+        setError("That code is too long.");
+      } else if (trimmed) {
+        setError("Use letters, numbers, and hyphens only.");
+      }
       setResult(null);
       return;
     }
@@ -96,35 +104,7 @@ export function VerifyLookup({ scanned }: { scanned?: string }) {
 
       <div aria-live="polite" className="mt-5">
         {result?.status === "found" && (
-          <div className="flex flex-col gap-4 rounded-xl border border-primary/40 bg-card p-4 shadow-card sm:flex-row">
-            <img
-              src={result.product.image}
-              alt={result.product.name}
-              width={900}
-              height={675}
-              className="aspect-[4/3] w-full rounded-lg object-cover sm:w-44"
-            />
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
-                <BadgeCheck className="size-5" aria-hidden="true" />
-                Record found for {result.code}
-              </p>
-              <h3 className="mt-1 font-display text-xl font-semibold">{result.product.name}</h3>
-              <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-                <dt className="text-muted-foreground">Merchant</dt>
-                <dd>{result.product.merchant}</dd>
-                <dt className="text-muted-foreground">Merchant type</dt>
-                <dd>{merchantTypeLabels[result.product.merchantType]}</dd>
-                <dt className="text-muted-foreground">Origin</dt>
-                <dd>{result.product.origin}</dd>
-                <dt className="text-muted-foreground">Status</dt>
-                <dd>{result.product.badge}</dd>
-              </dl>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Demo record — not an official certificate.
-              </p>
-            </div>
-          </div>
+          <VerificationResult product={result.product} code={result.code} />
         )}
         {result?.status === "missing" && (
           <div className="flex gap-3 rounded-xl border border-destructive/40 bg-card p-4">

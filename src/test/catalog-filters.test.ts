@@ -29,7 +29,7 @@ describe("product filters", () => {
 
   it("matches search text against product and merchant names", () => {
     expect(filterProducts(products, { q: "mesob" }).map((p) => p.id)).toEqual(["mesob-basket"]);
-    expect(filterProducts(products, { q: "selam" }).map((p) => p.id)).toEqual(["mesob-basket"]);
+    expect(filterProducts(products, { q: "selam" }).map((p) => p.id)).toEqual(["mesob-basket", "lalibela-cross"]);
   });
 
   it("sorts by price low to high", () => {

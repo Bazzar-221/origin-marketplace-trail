@@ -12,6 +12,7 @@ import leatherMakerImg from "@/assets/maker-leather.jpg.asset.json";
 import berbereImg from "@/assets/berbere.jpg.asset.json";
 import honeyImg from "@/assets/honey.jpg.asset.json";
 import jewelryImg from "@/assets/jewelry.jpg.asset.json";
+import { normalizeVerificationCode } from "@/lib/verification";
 
 // Demo catalogue. Merchants, ratings, certifications, stock and shipping estimates are
 // illustrative until real merchant and logistics integrations exist.
@@ -63,6 +64,11 @@ export interface Product {
   wholesaleSlug?: string;
   /** Higher is newer. */
   addedRank: number;
+  /** Optional trade data. Omitted demo values must be presented as unknown, not inferred. */
+  minimumOrderQuantity?: number;
+  availability?: "in-stock" | "out-of-stock";
+  bulkDeal?: boolean;
+  sampleAvailable?: boolean;
 }
 
 export interface Maker {
@@ -132,6 +138,17 @@ export function findCategory(slug: string): Category | undefined {
   return categories.find((c) => c.id === slug);
 }
 
+export const homeCategories: Category[] = [
+  ...categories,
+  {
+    id: "handicrafts",
+    name: "Coffee Ceremony",
+    shortName: "Coffee Ceremony",
+    image: jebenaImg.url,
+    description: "Jebena coffee pots and the tools of the Ethiopian coffee ceremony.",
+  },
+];
+
 export const merchantTypeLabels: Record<MerchantType, string> = {
   ette: "ETTE Partner",
   artisan: "Verified Artisan",
@@ -148,7 +165,6 @@ export const collectionLabels: Record<CollectionId, string> = {
 };
 
 export const certificationOptions = ["Organic", "Fair Trade", "Handmade"] as const;
-export const originOptions: Origin[] = ["Ethiopia", "Other African"];
 export const MAX_PRICE_USD = 200;
 
 const WORLDWIDE = "Est. 4–7 days worldwide";
@@ -528,6 +544,10 @@ export const sampleReviews = [
   },
 ];
 
+export const originOptions: Origin[] = [
+  ...new Set(products.map((product) => product.origin)),
+].sort();
+
 export const makers: Maker[] = [
   {
     slug: "dorze-weavers",
@@ -572,6 +592,7 @@ export function findMaker(slug: string): Maker | undefined {
 }
 
 export function findProductByCode(code: string): Product | undefined {
-  const normalized = code.trim().toUpperCase();
+  const normalized = normalizeVerificationCode(code);
+  if (!normalized) return undefined;
   return products.find((p) => p.verifyCode === normalized);
 }

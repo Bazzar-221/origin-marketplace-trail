@@ -12,8 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as ArtisansRouteImport } from './routes/artisans'
+import { Route as BrandsRouteImport } from './routes/brands'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as MakerStoriesRouteImport } from './routes/maker-stories'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as OrdersRouteImport } from './routes/orders'
@@ -21,6 +24,15 @@ import { Route as QrScanRouteImport } from './routes/qr-scan'
 import { Route as SellRouteImport } from './routes/sell'
 import { Route as VerifyOriginRouteImport } from './routes/verify-origin'
 import { Route as WholesaleRouteImport } from './routes/wholesale'
+import { Route as WishlistRouteImport } from './routes/wishlist'
+import { Route as DashboardBuyerRouteImport } from './routes/dashboard.buyer'
+import { Route as DashboardSellerRouteImport } from './routes/dashboard.seller'
+import { Route as DashboardWholesaleRouteImport } from './routes/dashboard.wholesale'
+import { Route as ProductsProductIdRouteImport } from './routes/products.$productId'
+import { Route as RegisterBuyerRouteImport } from './routes/register.buyer'
+import { Route as RegisterSellerRouteImport } from './routes/register.seller'
+import { Route as RegisterWholesaleRouteImport } from './routes/register.wholesale'
+import { Route as SellerOnboardingRouteImport } from './routes/seller.onboarding'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -37,6 +49,16 @@ const AccountRoute = AccountRouteImport.update({
   path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArtisansRoute = ArtisansRouteImport.update({
+  id: '/artisans',
+  path: '/artisans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrandsRoute = BrandsRouteImport.update({
+  id: '/brands',
+  path: '/brands',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CartRoute = CartRouteImport.update({
   id: '/cart',
   path: '/cart',
@@ -45,6 +67,11 @@ const CartRoute = CartRouteImport.update({
 const HelpRoute = HelpRouteImport.update({
   id: '/help',
   path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MakerStoriesRoute = MakerStoriesRouteImport.update({
@@ -82,13 +109,61 @@ const WholesaleRoute = WholesaleRouteImport.update({
   path: '/wholesale',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WishlistRoute = WishlistRouteImport.update({
+  id: '/wishlist',
+  path: '/wishlist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardBuyerRoute = DashboardBuyerRouteImport.update({
+  id: '/dashboard/buyer',
+  path: '/dashboard/buyer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardSellerRoute = DashboardSellerRouteImport.update({
+  id: '/dashboard/seller',
+  path: '/dashboard/seller',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardWholesaleRoute = DashboardWholesaleRouteImport.update({
+  id: '/dashboard/wholesale',
+  path: '/dashboard/wholesale',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductsProductIdRoute = ProductsProductIdRouteImport.update({
+  id: '/products/$productId',
+  path: '/products/$productId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterBuyerRoute = RegisterBuyerRouteImport.update({
+  id: '/register/buyer',
+  path: '/register/buyer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterSellerRoute = RegisterSellerRouteImport.update({
+  id: '/register/seller',
+  path: '/register/seller',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterWholesaleRoute = RegisterWholesaleRouteImport.update({
+  id: '/register/wholesale',
+  path: '/register/wholesale',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SellerOnboardingRoute = SellerOnboardingRouteImport.update({
+  id: '/seller/onboarding',
+  path: '/seller/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/artisans': typeof ArtisansRoute
+  '/brands': typeof BrandsRoute
   '/cart': typeof CartRoute
   '/help': typeof HelpRoute
+  '/join': typeof JoinRoute
   '/maker-stories': typeof MakerStoriesRoute
   '/marketplace': typeof MarketplaceRoute
   '/orders': typeof OrdersRoute
@@ -96,13 +171,25 @@ export interface FileRoutesByFullPath {
   '/sell': typeof SellRoute
   '/verify-origin': typeof VerifyOriginRoute
   '/wholesale': typeof WholesaleRoute
+  '/wishlist': typeof WishlistRoute
+  '/dashboard/buyer': typeof DashboardBuyerRoute
+  '/dashboard/seller': typeof DashboardSellerRoute
+  '/dashboard/wholesale': typeof DashboardWholesaleRoute
+  '/products/$productId': typeof ProductsProductIdRoute
+  '/register/buyer': typeof RegisterBuyerRoute
+  '/register/seller': typeof RegisterSellerRoute
+  '/register/wholesale': typeof RegisterWholesaleRoute
+  '/seller/onboarding': typeof SellerOnboardingRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/artisans': typeof ArtisansRoute
+  '/brands': typeof BrandsRoute
   '/cart': typeof CartRoute
   '/help': typeof HelpRoute
+  '/join': typeof JoinRoute
   '/maker-stories': typeof MakerStoriesRoute
   '/marketplace': typeof MarketplaceRoute
   '/orders': typeof OrdersRoute
@@ -110,14 +197,26 @@ export interface FileRoutesByTo {
   '/sell': typeof SellRoute
   '/verify-origin': typeof VerifyOriginRoute
   '/wholesale': typeof WholesaleRoute
+  '/wishlist': typeof WishlistRoute
+  '/dashboard/buyer': typeof DashboardBuyerRoute
+  '/dashboard/seller': typeof DashboardSellerRoute
+  '/dashboard/wholesale': typeof DashboardWholesaleRoute
+  '/products/$productId': typeof ProductsProductIdRoute
+  '/register/buyer': typeof RegisterBuyerRoute
+  '/register/seller': typeof RegisterSellerRoute
+  '/register/wholesale': typeof RegisterWholesaleRoute
+  '/seller/onboarding': typeof SellerOnboardingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/artisans': typeof ArtisansRoute
+  '/brands': typeof BrandsRoute
   '/cart': typeof CartRoute
   '/help': typeof HelpRoute
+  '/join': typeof JoinRoute
   '/maker-stories': typeof MakerStoriesRoute
   '/marketplace': typeof MarketplaceRoute
   '/orders': typeof OrdersRoute
@@ -125,6 +224,15 @@ export interface FileRoutesById {
   '/sell': typeof SellRoute
   '/verify-origin': typeof VerifyOriginRoute
   '/wholesale': typeof WholesaleRoute
+  '/wishlist': typeof WishlistRoute
+  '/dashboard/buyer': typeof DashboardBuyerRoute
+  '/dashboard/seller': typeof DashboardSellerRoute
+  '/dashboard/wholesale': typeof DashboardWholesaleRoute
+  '/products/$productId': typeof ProductsProductIdRoute
+  '/register/buyer': typeof RegisterBuyerRoute
+  '/register/seller': typeof RegisterSellerRoute
+  '/register/wholesale': typeof RegisterWholesaleRoute
+  '/seller/onboarding': typeof SellerOnboardingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -132,8 +240,11 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/account'
+    | '/artisans'
+    | '/brands'
     | '/cart'
     | '/help'
+    | '/join'
     | '/maker-stories'
     | '/marketplace'
     | '/orders'
@@ -141,13 +252,25 @@ export interface FileRouteTypes {
     | '/sell'
     | '/verify-origin'
     | '/wholesale'
+    | '/wishlist'
+    | '/dashboard/buyer'
+    | '/dashboard/seller'
+    | '/dashboard/wholesale'
+    | '/products/$productId'
+    | '/register/buyer'
+    | '/register/seller'
+    | '/register/wholesale'
+    | '/seller/onboarding'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/account'
+    | '/artisans'
+    | '/brands'
     | '/cart'
     | '/help'
+    | '/join'
     | '/maker-stories'
     | '/marketplace'
     | '/orders'
@@ -155,13 +278,25 @@ export interface FileRouteTypes {
     | '/sell'
     | '/verify-origin'
     | '/wholesale'
+    | '/wishlist'
+    | '/dashboard/buyer'
+    | '/dashboard/seller'
+    | '/dashboard/wholesale'
+    | '/products/$productId'
+    | '/register/buyer'
+    | '/register/seller'
+    | '/register/wholesale'
+    | '/seller/onboarding'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/account'
+    | '/artisans'
+    | '/brands'
     | '/cart'
     | '/help'
+    | '/join'
     | '/maker-stories'
     | '/marketplace'
     | '/orders'
@@ -169,14 +304,26 @@ export interface FileRouteTypes {
     | '/sell'
     | '/verify-origin'
     | '/wholesale'
+    | '/wishlist'
+    | '/dashboard/buyer'
+    | '/dashboard/seller'
+    | '/dashboard/wholesale'
+    | '/products/$productId'
+    | '/register/buyer'
+    | '/register/seller'
+    | '/register/wholesale'
+    | '/seller/onboarding'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
+  ArtisansRoute: typeof ArtisansRoute
+  BrandsRoute: typeof BrandsRoute
   CartRoute: typeof CartRoute
   HelpRoute: typeof HelpRoute
+  JoinRoute: typeof JoinRoute
   MakerStoriesRoute: typeof MakerStoriesRoute
   MarketplaceRoute: typeof MarketplaceRoute
   OrdersRoute: typeof OrdersRoute
@@ -184,6 +331,15 @@ export interface RootRouteChildren {
   SellRoute: typeof SellRoute
   VerifyOriginRoute: typeof VerifyOriginRoute
   WholesaleRoute: typeof WholesaleRoute
+  WishlistRoute: typeof WishlistRoute
+  DashboardBuyerRoute: typeof DashboardBuyerRoute
+  DashboardSellerRoute: typeof DashboardSellerRoute
+  DashboardWholesaleRoute: typeof DashboardWholesaleRoute
+  ProductsProductIdRoute: typeof ProductsProductIdRoute
+  RegisterBuyerRoute: typeof RegisterBuyerRoute
+  RegisterSellerRoute: typeof RegisterSellerRoute
+  RegisterWholesaleRoute: typeof RegisterWholesaleRoute
+  SellerOnboardingRoute: typeof SellerOnboardingRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -209,6 +365,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/artisans': {
+      id: '/artisans'
+      path: '/artisans'
+      fullPath: '/artisans'
+      preLoaderRoute: typeof ArtisansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brands': {
+      id: '/brands'
+      path: '/brands'
+      fullPath: '/brands'
+      preLoaderRoute: typeof BrandsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cart': {
       id: '/cart'
       path: '/cart'
@@ -221,6 +391,13 @@ declare module '@tanstack/react-router' {
       path: '/help'
       fullPath: '/help'
       preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/maker-stories': {
@@ -272,6 +449,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WholesaleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/wishlist': {
+      id: '/wishlist'
+      path: '/wishlist'
+      fullPath: '/wishlist'
+      preLoaderRoute: typeof WishlistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/buyer': {
+      id: '/dashboard/buyer'
+      path: '/dashboard/buyer'
+      fullPath: '/dashboard/buyer'
+      preLoaderRoute: typeof DashboardBuyerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/seller': {
+      id: '/dashboard/seller'
+      path: '/dashboard/seller'
+      fullPath: '/dashboard/seller'
+      preLoaderRoute: typeof DashboardSellerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/wholesale': {
+      id: '/dashboard/wholesale'
+      path: '/dashboard/wholesale'
+      fullPath: '/dashboard/wholesale'
+      preLoaderRoute: typeof DashboardWholesaleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/products/$productId': {
+      id: '/products/$productId'
+      path: '/products/$productId'
+      fullPath: '/products/$productId'
+      preLoaderRoute: typeof ProductsProductIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/buyer': {
+      id: '/register/buyer'
+      path: '/register/buyer'
+      fullPath: '/register/buyer'
+      preLoaderRoute: typeof RegisterBuyerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/seller': {
+      id: '/register/seller'
+      path: '/register/seller'
+      fullPath: '/register/seller'
+      preLoaderRoute: typeof RegisterSellerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/wholesale': {
+      id: '/register/wholesale'
+      path: '/register/wholesale'
+      fullPath: '/register/wholesale'
+      preLoaderRoute: typeof RegisterWholesaleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seller/onboarding': {
+      id: '/seller/onboarding'
+      path: '/seller/onboarding'
+      fullPath: '/seller/onboarding'
+      preLoaderRoute: typeof SellerOnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -279,8 +519,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
+  ArtisansRoute: ArtisansRoute,
+  BrandsRoute: BrandsRoute,
   CartRoute: CartRoute,
   HelpRoute: HelpRoute,
+  JoinRoute: JoinRoute,
   MakerStoriesRoute: MakerStoriesRoute,
   MarketplaceRoute: MarketplaceRoute,
   OrdersRoute: OrdersRoute,
@@ -288,6 +531,15 @@ const rootRouteChildren: RootRouteChildren = {
   SellRoute: SellRoute,
   VerifyOriginRoute: VerifyOriginRoute,
   WholesaleRoute: WholesaleRoute,
+  WishlistRoute: WishlistRoute,
+  DashboardBuyerRoute: DashboardBuyerRoute,
+  DashboardSellerRoute: DashboardSellerRoute,
+  DashboardWholesaleRoute: DashboardWholesaleRoute,
+  ProductsProductIdRoute: ProductsProductIdRoute,
+  RegisterBuyerRoute: RegisterBuyerRoute,
+  RegisterSellerRoute: RegisterSellerRoute,
+  RegisterWholesaleRoute: RegisterWholesaleRoute,
+  SellerOnboardingRoute: SellerOnboardingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

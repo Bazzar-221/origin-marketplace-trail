@@ -1,75 +1,58 @@
-import { ChevronRight, Home, PlaneTakeoff, Search, ShoppingBag, Warehouse } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, Check } from "lucide-react";
 
-const steps = [
-  {
-    icon: Search,
-    title: "Discover Ethiopian Products",
-    note: "Browse verified makers across every category.",
-  },
-  {
-    icon: ShoppingBag,
-    title: "Buy from Multiple Verified Makers",
-    note: "One basket, many merchants, one payment.",
-  },
-  {
-    icon: Warehouse,
-    title: "Consolidation Hub",
-    note: "Orders are gathered and checked in Addis Ababa.",
-  },
-  {
-    icon: PlaneTakeoff,
-    title: "Export Dispatch",
-    note: "Packed as one shipment with export paperwork.",
-  },
-  { icon: Home, title: "International Delivery", note: "One parcel arrives at your door." },
-];
+import wholesaleImg from "@/assets/wholesale.jpg.asset.json";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export function ExportFlow() {
   return (
     <section
       aria-labelledby="export-title"
-      className="rounded-xl bg-forest-deep px-5 py-8 text-primary-foreground sm:px-8 lg:py-10"
+      className="relative isolate grid overflow-hidden rounded-lg bg-forest-deep text-primary-foreground shadow-card md:grid-cols-[1fr_1.2fr]"
     >
-      <div className="max-w-2xl">
-        <p className="text-xs font-semibold tracking-[0.18em] text-gold uppercase">
-          The ORIGIN advantage
+      <img
+        src={wholesaleImg.url}
+        alt=""
+        width={900}
+        height={675}
+        loading="lazy"
+        className="absolute inset-0 -z-20 size-full object-cover md:static md:col-start-1 md:row-span-2 md:h-full md:min-h-[185px]"
+      />
+      <div className="absolute inset-0 -z-10 bg-linear-to-r from-forest-deep/95 via-forest-deep/85 to-forest-deep/60 md:hidden" />
+      <div className="px-5 py-6 sm:px-7 md:col-start-2 md:row-start-1 md:self-end">
+        <p className="text-xs font-semibold tracking-[0.16em] text-gold uppercase">
+          Wholesale sourcing
         </p>
-        <h2 id="export-title" className="mt-1 text-3xl font-semibold tracking-tight">
-          Many makers, one export shipment
+        <h2 id="export-title" className="mt-1 font-display text-2xl leading-tight font-semibold">
+          Bring Ethiopian products to your market.
         </h2>
-        <p className="mt-3 text-[15px] leading-6 text-primary-foreground/85">
-          Buying from several small Ethiopian producers usually means several shipments, several
-          customs forms and several delivery fees. ORIGIN is designed to combine them into a single
-          coordinated export order.
+        <p className="mt-2 max-w-xl text-sm text-primary-foreground/85">
+          Explore the wholesale marketplace ORIGIN is building for retailers, cafés, importers and
+          independent makers.
         </p>
       </div>
-      <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:gap-2">
-        {steps.map((s, i) => (
-          <li
-            key={s.title}
-            className="relative flex gap-3 lg:flex-col lg:items-center lg:px-3 lg:text-center"
-          >
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full border border-gold/70 bg-primary text-gold">
-              <s.icon className="size-6" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-[15px] leading-5 font-semibold">
-                <span className="text-gold">{i + 1}. </span>
-                {s.title}
-              </h3>
-              <p className="mt-1 text-[13px] leading-5 text-primary-foreground/75">{s.note}</p>
-            </div>
-            {i < steps.length - 1 && (
-              <ChevronRight
-                className="absolute top-4 -right-3 hidden size-6 text-gold lg:block"
-                aria-hidden="true"
-              />
-            )}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-6 text-xs text-primary-foreground/65">
-        Illustrative service flow. Consolidation and carrier partners are not yet live in this demo.
+      <div className="flex flex-col gap-4 px-5 pb-6 sm:px-7 md:col-start-2 md:row-start-2 md:flex-row md:items-center md:justify-between">
+        <ul className="grid gap-1.5 text-xs sm:grid-cols-2">
+          {["Product discovery", "Supplier profiles", "Export model roadmap"].map((benefit) => (
+            <li key={benefit} className="flex items-center gap-1.5">
+              <Check className="size-3.5 text-gold" aria-hidden="true" />
+              {benefit}
+            </li>
+          ))}
+        </ul>
+        <Link
+          to="/wholesale"
+          className={cn(
+            buttonVariants({ variant: "gold" }),
+            "h-10 shrink-0 self-start rounded-full px-5 md:self-auto",
+          )}
+        >
+          Explore wholesale <ArrowRight aria-hidden="true" />
+        </Link>
+      </div>
+      <p className="px-5 pb-5 text-xs text-primary-foreground/70 sm:px-7 md:col-start-2 md:row-start-3 md:pb-6">
+        Wholesale pricing, RFQs, supplier verification and export services are not live yet.
       </p>
     </section>
   );

@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  useRouterState,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -15,6 +16,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { Toaster } from "@/components/ui/sonner";
+import { AccountProvider } from "@/lib/account-context";
 import { ShopProvider } from "@/lib/shop-context";
 
 function NotFoundComponent() {
@@ -89,14 +91,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "ORIGIN is an independent Ethiopian marketplace for verified handicrafts, fine art, textiles, leather and specialty coffee.",
+          "ORIGIN is an independent Ethiopian marketplace for handicrafts, fine art, textiles, leather and specialty coffee from local makers and brands.",
       },
       { name: "author", content: "ORIGIN" },
       { property: "og:title", content: "ORIGIN — Direct from Source" },
       {
         property: "og:description",
         content:
-          "ORIGIN is an independent Ethiopian marketplace for verified handicrafts, fine art, textiles, leather and specialty coffee.",
+          "ORIGIN is an independent Ethiopian marketplace for handicrafts, fine art, textiles, leather and specialty coffee from local makers and brands.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -112,6 +114,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap",
+      },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,100..900;1,100..900&display=swap",
       },
     ],
   }),
@@ -137,19 +143,28 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const isDashboard = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/dashboard/"),
+  });
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <ShopProvider>
-        <div className="flex min-h-screen flex-col">
-          <SiteHeader />
-          <main className="flex-1">
+        <AccountProvider>
+          {isDashboard ? (
             <Outlet />
-          </main>
-          <SiteFooter />
-        </div>
-        <Toaster position="bottom-right" />
+          ) : (
+            <div className="flex min-h-screen flex-col">
+              <SiteHeader />
+              <main className="flex-1">
+                <Outlet />
+              </main>
+              <SiteFooter />
+            </div>
+          )}
+          <Toaster position="bottom-right" />
+        </AccountProvider>
       </ShopProvider>
     </QueryClientProvider>
   );

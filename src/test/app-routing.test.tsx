@@ -14,4 +14,20 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches a product detail route", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const matches = router.matchRoutes("/products/yirgacheffe-coffee");
+
+    expect(matches.at(-1)?.routeId).toBe("/products/$productId");
+  });
+
+  it("matches the wishlist route", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const matches = router.matchRoutes("/wishlist");
+
+    expect(matches.at(-1)?.routeId).toBe("/wishlist");
+  });
 });

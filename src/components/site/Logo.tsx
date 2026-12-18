@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export function LogoMark({ className }: { className?: string }) {
+export function LogoMark({ className }: { className?: string | undefined }) {
   return (
     <svg
       viewBox="0 0 48 48"
@@ -20,14 +20,21 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ inverted = false }: { inverted?: boolean }) {
+export function Logo({
+  inverted = false,
+  compact = false,
+}: {
+  inverted?: boolean;
+  compact?: boolean;
+}) {
   return (
-    <span className="flex items-center gap-2.5">
-      <LogoMark />
+    <span className={cn("flex items-center gap-2.5", compact && "gap-1.5 sm:gap-2.5")}>
+      <LogoMark className={compact ? "size-8 sm:size-10" : undefined} />
       <span className="flex flex-col leading-none">
         <span
           className={cn(
             "font-display text-[26px] font-semibold tracking-[0.08em]",
+            compact && "text-[21px] sm:text-[26px]",
             inverted ? "text-primary-foreground" : "text-primary",
           )}
         >
@@ -36,6 +43,7 @@ export function Logo({ inverted = false }: { inverted?: boolean }) {
         <span
           className={cn(
             "mt-1 text-[10.5px] tracking-wide",
+            compact && "text-[9px] sm:text-[10.5px]",
             inverted ? "text-primary-foreground/75" : "text-muted-foreground",
           )}
         >
