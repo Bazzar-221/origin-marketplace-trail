@@ -4,7 +4,7 @@
  */
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+import request = require('supertest');
 import { createHmac } from 'crypto';
 import { AppModule } from '../src/app.module';
 

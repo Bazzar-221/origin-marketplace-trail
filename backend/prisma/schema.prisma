@@ -217,6 +217,9 @@ model User {
   roles         UserRole[]    @default([BUYER])
   status        AccountStatus @default(PENDING_VERIFICATION)
   emailVerified Boolean       @default(false)
+  avatarUrl     String?
+  avatarPublicId String?
+  preferences   Json          @default("{}")
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -233,6 +236,7 @@ model User {
   assignedTickets      SupportTicket[]      @relation("TicketAssignee")
   sessions             UserSession[]
   ticketMessages       TicketMessage[]
+  sellerFollows        SellerFollow[]
 
   @@index([email])
   @@index([status])
@@ -358,6 +362,7 @@ model BusinessProfile {
   id                     String    @id @default(cuid())
   buyerProfileId         String    @unique
   businessName           String
+  businessType           String?
   registrationNumber     String?
   taxId                  String?
   streetAddress          String
@@ -421,6 +426,7 @@ model SellerProfile {
   storyBody          String?
   craftingTechniques String?
   materialsUsed      String?
+  artisanDetails     Json?
   verificationStatus SellerVerificationStatus @default(DRAFT)
   verifiedAt         DateTime?
   isActive           Boolean                  @default(false)
@@ -437,11 +443,26 @@ model SellerProfile {
   payouts             Payout[]
   quotations          Quotation[]
   productReceivings   ProductReceiving[]
+  followers           SellerFollow[]
 
   @@index([userId])
   @@index([verificationStatus, isActive])
   @@index([sellerType])
   @@index([slug])
+}
+
+model SellerFollow {
+  id              String   @id @default(cuid())
+  userId          String
+  sellerProfileId String
+  createdAt       DateTime @default(now())
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sellerProfile SellerProfile @relation(fields: [sellerProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sellerProfileId])
+  @@index([sellerProfileId, createdAt])
+  @@index([userId, createdAt])
 }
 
 model SellerVerification {
@@ -487,6 +508,8 @@ model StaffProfile {
   phone        String?
   avatarUrl    String?
   permissions  String[] // extra granular permissions
+  mfaEnabled   Boolean  @default(false)
+  mfaSecretEncrypted String?
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -494,6 +517,22 @@ model StaffProfile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model AdminInvitation {
+  id         String    @id @default(cuid())
+  email      String
+  role       UserRole
+  fullName   String
+  department String?
+  tokenHash  String    @unique
+  invitedBy  String
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, acceptedAt])
+  @@index([expiresAt])
 }
 
 // ---------------------------------------------------------------------------
@@ -512,6 +551,7 @@ model UserAddress {
   country        String
   phone          String?
   isDefault      Boolean @default(false)
+  isActive       Boolean @default(true)
 
   buyerProfile BuyerProfile @relation(fields: [buyerProfileId], references: [id], onDelete: Cascade)
   orders       Order[]
@@ -565,6 +605,7 @@ model Product {
   name                    String
   slug                    String        @unique
   description             String
+  artisanStory            Json?
   countryOfOrigin         String        @default("Ethiopia")
   retailPriceMinorUnits   BigInt?
   wholesalePriceMinorUnits BigInt
@@ -840,10 +881,22 @@ model QuotationItem {
 
 model Order {
   id                   String      @id @default(cuid())
+  checkoutQuoteId      String?     @unique
   buyerProfileId       String
   addressId            String?
   status               OrderStatus @default(PENDING_PAYMENT)
   currency             String      @default("USD")
+  originalCurrency     String?
+  transactionCurrency  String?
+  originalSubtotal     Decimal?    @db.Decimal(20, 2)
+  convertedSubtotal    Decimal?    @db.Decimal(20, 2)
+  exchangeRate         Decimal?    @db.Decimal(20, 8)
+  exchangeRateProvider String?
+  exchangeRateTimestamp DateTime?
+  shippingAmount       Decimal?    @db.Decimal(20, 2)
+  discountAmount       Decimal?    @db.Decimal(20, 2)
+  taxAmount            Decimal?    @db.Decimal(20, 2)
+  finalAmount          Decimal?    @db.Decimal(20, 2)
   subtotalMinorUnits   BigInt      @default(0)
   shippingMinorUnits   BigInt      @default(0)
   discountMinorUnits   BigInt      @default(0)
@@ -900,6 +953,12 @@ model OrderItem {
   sellerNameSnapshot   String
   unitPriceMinorUnits  BigInt
   currency             String
+  originalCurrency     String?
+  transactionCurrency  String?
+  originalUnitPrice    Decimal? @db.Decimal(20, 2)
+  transactionUnitPrice Decimal? @db.Decimal(20, 2)
+  originalSubtotal     Decimal? @db.Decimal(20, 2)
+  transactionSubtotal  Decimal? @db.Decimal(20, 2)
   quantity             Int
   moqSnapshot          Int
   subtotalMinorUnits   BigInt

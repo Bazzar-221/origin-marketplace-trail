@@ -13,11 +13,21 @@ if (!process.env["LOVABLE_PREVIEW_HOST"]?.trim()) {
   process.env["LOVABLE_PREVIEW_HOST"] =
     "id-preview--d2fcfab3-0a3e-4edc-b7bf-3c3feced1b31.lovable.app";
 }
-
 export default defineConfig({
   tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
+    server: {
+      entry: "server",
+    },
+  },
+
+  vite: {
+    server: {
+      host: "0.0.0.0",
+      port: 8080,
+      strictPort: true,
+      allowedHosts: [
+        "candy-capped-voicing.ngrok-free.dev",
+      ],
+    },
   },
 });

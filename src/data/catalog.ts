@@ -69,6 +69,13 @@ export interface Product {
   availability?: "in-stock" | "out-of-stock";
   bulkDeal?: boolean;
   sampleAvailable?: boolean;
+  /** Present only when supplied by a live public API record. */
+  sellerSlug?: string;
+  sellerName?: string;
+  brandSlug?: string;
+  brandName?: string;
+  verifiedSeller?: boolean;
+  liveReviewCount?: number;
 }
 
 export interface Maker {

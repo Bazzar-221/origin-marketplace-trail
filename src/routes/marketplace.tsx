@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronRight } from "lucide-react";
 
-import { ProductBrowser } from "@/components/shop/ProductBrowser";
+import { DatabaseMarketplaceBrowser } from "@/components/shop/DatabaseMarketplaceBrowser";
 import { categories, makers, products } from "@/data/catalog";
 import { parseBrowseSearch } from "@/lib/catalog-filters";
 import { pageMeta } from "@/lib/seo";
@@ -140,9 +140,8 @@ function Marketplace() {
         </section>
 
         <div>
-          <ProductBrowser
+          <DatabaseMarketplaceBrowser
             search={search}
-            defaultTab="all"
             onChange={(next) =>
               void navigate({ to: ".", search: next, replace: true, resetScroll: false })
             }

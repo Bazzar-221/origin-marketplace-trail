@@ -62,3 +62,6 @@ temp/
 .vscode/
 .idea/
 *.swp
+
+# TypeScript incremental build metadata
+*.tsbuildinfo

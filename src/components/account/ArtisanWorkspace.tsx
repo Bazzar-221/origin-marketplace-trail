@@ -57,11 +57,12 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useAccount } from "@/lib/account-context";
+import { apiRequest, apiUpload } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { ProfileImageUpload } from "@/components/upload/ProfileImageUpload";
 import {
   computeEarnings,
   computeOrderStats,
-  deleteProduct,
   getConversations,
   getMessages,
   getOrders,
@@ -75,8 +76,6 @@ import {
   PLATFORM_COMMISSION_RATE,
   recordTransaction,
   requestPayout,
-  saveProduct,
-  saveProfileExt,
   sendMessage as libSendMessage,
   updateOrderStatus,
   updateWholesaleRequest,
@@ -86,6 +85,7 @@ import {
   type ArtisanOrderStatus,
   type ArtisanPayout,
   type ArtisanProduct,
+  type ArtisanProfileExtension,
   type ArtisanTransaction,
   type ArtisanWholesaleRequest,
   type WholesaleRequestStatus,
@@ -586,7 +586,7 @@ function OverviewSection({
 // ---------------------------------------------------------------------------
 function ArtisanProfileSection({ artisanId, displayName, country }: { artisanId: string; displayName: string; country: string }) {
   const { updateProfile, account } = useAccount();
-  const [ext, setExt] = useState(() => getProfileExt(artisanId));
+  const [ext, setExt] = useState(() => ({ ...getProfileExt(artisanId), ...(account?.artisanDetails ?? {}) } as ArtisanProfileExtension));
   const [saved, setSaved] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -594,26 +594,22 @@ function ArtisanProfileSection({ artisanId, displayName, country }: { artisanId:
 
   const pct = ext.profileCompletionPct ?? 0;
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    saveProfileExt(artisanId, ext);
-    updateProfile({ ...(ext.workshopName != null ? { businessName: ext.workshopName } : {}) });
-    setSaved(true);
-    toast.success("Artisan profile saved.");
-    setTimeout(() => setSaved(false), 3000);
+    try {
+      const { workshopPhotos: _photos, ...persistedDetails } = ext;
+      await updateProfile({ artisanDetails: persistedDetails, ...(ext.workshopName != null ? { businessName: ext.workshopName } : {}) });
+      setSaved(true); toast.success("Artisan profile saved to your account.");
+      setTimeout(() => setSaved(false), 3000);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Artisan profile could not be saved."); }
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      setExt((prev) => ({
-        ...prev,
-        workshopPhotos: [...(prev.workshopPhotos ?? []), ev.target?.result as string],
-      }));
-    };
-    reader.readAsDataURL(file);
+    toast.info("Workshop gallery uploads are not available yet. Profile details are saved in your account.");
+    e.target.value = "";
+    return;
   };
 
   if (previewMode) {
@@ -627,9 +623,9 @@ function ArtisanProfileSection({ artisanId, displayName, country }: { artisanId:
         </div>
         <Card>
           <div className="flex items-start gap-4">
-            <div className="grid size-16 shrink-0 place-items-center rounded-full bg-[#EAE2D5] text-2xl font-bold text-[#B89552]">
-              {displayName.slice(0, 1).toUpperCase()}
-            </div>
+            <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-[#EAE2D5] text-2xl font-bold text-[#B89552]">
+              {account?.avatarUrl ? <img src={account.avatarUrl} alt="Profile picture" className="size-full object-cover" /> : displayName.slice(0, 1).toUpperCase()}
+            </span>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-display text-xl font-semibold">{ext.workshopName || displayName}</h3>
@@ -693,6 +689,10 @@ function ArtisanProfileSection({ artisanId, displayName, country }: { artisanId:
       </Card>
 
       <form onSubmit={handleSave} className="space-y-5">
+        <Card>
+          <SectionTitle helper="Shown across your seller account and artisan profile">Profile picture</SectionTitle>
+          <ProfileImageUpload src={account?.avatarUrl} name={displayName} size="lg" />
+        </Card>
         <Card>
           <SectionTitle helper="Basic information shown to buyers">Personal & Workshop Details</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -911,14 +911,44 @@ const PRODUCT_STATUS_MAP: Record<string, string> = {
   archived: "Archived",
 };
 
+type PersistedProduct = { id: string; name: string; description: string; countryOfOrigin: string; priceCurrency: string; wholesalePriceMinorUnits: string | number | bigint; productionLeadDays: number; status: string; rejectionReason?: string | null; createdAt: string; updatedAt: string; artisanStory?: Record<string, unknown> | null; inventory?: { quantityOnHand: number } | null; images?: Array<{ url: string }>; category?: { name: string } | null; weightGrams?: number | null };
+
+function mapPersistedProduct(product: PersistedProduct, artisanId: string): ArtisanProduct {
+  const story = product.artisanStory ?? {};
+  const status: Record<string, ArtisanProduct["status"]> = { DRAFT: "draft", PENDING_APPROVAL: "pending-approval", ACTIVE: "active", REJECTED: "rejected", ARCHIVED: "archived" };
+  const storyString = (key: string) => typeof story[key] === "string" ? story[key] as string : "";
+  return {
+    id: product.id, artisanId, name: product.name, description: product.description,
+    category: product.category?.name ?? (storyString("category") || "handicrafts"), images: (product.images ?? []).map((image) => image.url),
+    priceUsd: Number(product.wholesalePriceMinorUnits) / 100, currency: product.priceCurrency === "ETB" ? "ETB" : "USD",
+    stock: product.inventory?.quantityOnHand ?? 0, ...(product.weightGrams != null ? { weightKg: product.weightGrams / 1000 } : {}),
+    materials: storyString("materials"), productionTimeDays: product.productionLeadDays,
+    origin: product.countryOfOrigin, condition: "handmade", shippingInfo: storyString("shippingInfo"),
+    madeBy: storyString("madeBy"), madeWhere: storyString("madeWhere"), howMade: storyString("howMade"),
+    techniques: storyString("techniques"), culturalMeaning: storyString("culturalMeaning"),
+    status: status[product.status] ?? "draft", ...(product.rejectionReason ? { rejectionReason: product.rejectionReason } : {}),
+    createdAt: product.createdAt, updatedAt: product.updatedAt, views: 0, clicks: 0, wishlistCount: 0,
+  };
+}
+
 function ProductsSection({ artisanId, displayName }: { artisanId: string; displayName: string }) {
-  const [products, setProducts] = useState<ArtisanProduct[]>(() => getProducts(artisanId));
+  const [products, setProducts] = useState<ArtisanProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<ArtisanProduct | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const imgRef = useRef<HTMLInputElement>(null);
 
-  const refresh = () => setProducts(getProducts(artisanId));
+  const refresh = useCallback(async () => {
+    try {
+      const result = await apiRequest<{ items: PersistedProduct[] }>("/products/mine?page=1&limit=100");
+      setProducts(result.items.map((item) => mapPersistedProduct(item, artisanId)));
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not load products."); }
+    finally { setLoading(false); }
+  }, [artisanId]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
 
   const startNew = () => {
     const p = newProduct(artisanId);
@@ -926,40 +956,53 @@ function ProductsSection({ artisanId, displayName }: { artisanId: string; displa
     setEditing(p);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const persistProduct = async (item: ArtisanProduct) => {
+    const body = {
+      name: item.name, description: item.description, wholesalePrice: item.priceUsd.toFixed(2),
+      priceCurrency: item.currency, moq: 1, initialStock: item.stock,
+      productionLeadDays: item.productionTimeDays, countryOfOrigin: item.origin,
+      ...(item.weightKg !== undefined ? { weightGrams: Math.round(item.weightKg * 1000) } : {}),
+      artisanStory: { category: item.category, materials: item.materials, shippingInfo: item.shippingInfo, madeBy: item.madeBy, madeWhere: item.madeWhere, howMade: item.howMade, techniques: item.techniques, culturalMeaning: item.culturalMeaning },
+    };
+    if (products.some((product) => product.id === item.id)) {
+      await apiRequest(`/products/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify(body) });
+      return item.id;
+    }
+    return (await apiRequest<{ id: string }>("/products", { method: "POST", body: JSON.stringify(body) })).id;
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
-    const updated = { ...editing, updatedAt: new Date().toISOString() };
-    // If transitioning from draft, mark pending-approval
-    if (updated.status === "draft" && updated.name && updated.priceUsd > 0) {
-      // keep draft unless artisan explicitly submits
-    }
-    saveProduct(updated);
-    refresh();
-    setEditing(null);
-    toast.success("Product saved.");
+    setSaving(true);
+    try {
+      await persistProduct(editing);
+      await refresh(); setEditing(null); toast.success("Product saved to your account.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Product could not be saved."); }
+    finally { setSaving(false); }
   };
 
   const handleDelete = (id: string) => {
     if (!confirm("Archive this product?")) return;
-    const all = getProducts(artisanId);
-    const pr = all.find((p) => p.id === id);
-    if (pr) {
-      saveProduct({ ...pr, status: "archived" });
-      refresh();
-    }
+    void apiRequest(`/products/${encodeURIComponent(id)}`, { method: "DELETE" }).then(refresh).catch((error) => toast.error(error instanceof Error ? error.message : "Product could not be archived."));
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !editing) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      setEditing((prev) =>
-        prev ? { ...prev, images: [...prev.images, ev.target?.result as string] } : prev,
-      );
-    };
-    reader.readAsDataURL(file);
+    if (!products.some((product) => product.id === editing.id)) {
+      toast.error("Save the product first, then upload its images.");
+      e.target.value = "";
+      return;
+    }
+    try {
+      const data = new FormData(); data.append("image", file);
+      const image = await apiUpload<{ url: string }>(`/products/${encodeURIComponent(editing.id)}/images`, data);
+      setEditing((current) => current ? { ...current, images: [...current.images, image.url] } : current);
+      await refresh();
+      toast.success("Product image uploaded.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Image upload failed."); }
+    finally { e.target.value = ""; }
   };
 
   const filtered = products.filter((pr) => {
@@ -1124,7 +1167,7 @@ function ProductsSection({ artisanId, displayName }: { artisanId: string; displa
                   <img src={url} alt="" className="size-full object-cover" />
                   <button
                     type="button"
-                    onClick={() => setEditing({ ...editing, images: editing.images.filter((_, j) => j !== i) })}
+                    onClick={() => toast.info("To remove an image, contact marketplace support. Product image removal is not enabled in this workspace yet.")}
                     className="absolute right-1 top-1 rounded-full bg-white/90 p-0.5 text-red-600"
                   >
                     <X className="size-3" />
@@ -1166,18 +1209,20 @@ function ProductsSection({ artisanId, displayName }: { artisanId: string; displa
 
           <div className="flex gap-3">
             <Button className="rounded-full bg-[#292929] text-white hover:bg-[#202020]">
-              Save product
+              {saving ? "Saving…" : "Save product"}
             </Button>
             <Button
               type="button"
               variant="outline"
-              onClick={() => {
+              onClick={async () => {
                 if (!editing) return;
-                const submitted = { ...editing, status: "pending-approval" as const, updatedAt: new Date().toISOString() };
-                saveProduct(submitted);
-                refresh();
-                setEditing(null);
-                toast.success("Product submitted for approval.");
+                setSaving(true);
+                try {
+                  const productId = await persistProduct(editing);
+                  await apiRequest(`/products/${encodeURIComponent(productId)}/publish`, { method: "POST" });
+                  await refresh(); setEditing(null); toast.success("Product submitted for approval.");
+                } catch (error) { toast.error(error instanceof Error ? error.message : "Product could not be submitted."); }
+                finally { setSaving(false); }
               }}
               className="rounded-full"
             >
@@ -1222,7 +1267,7 @@ function ProductsSection({ artisanId, displayName }: { artisanId: string; displa
         </select>
       </div>
 
-      {filtered.length === 0 ? (
+      {loading ? <p className="py-8 text-center text-sm text-[#77736C]">Loading products…</p> : filtered.length === 0 ? (
         <Empty
           icon={Package}
           title="No products yet"
@@ -1847,6 +1892,7 @@ function MessagesSection({ artisanId, displayName }: { artisanId: string; displa
 // 8. MARKETING
 // ---------------------------------------------------------------------------
 function MarketingSection({ artisanId, displayName }: { artisanId: string; displayName: string }) {
+  const { account } = useAccount();
   const products = getProducts(artisanId);
   const profileUrl = `${window.location.origin}/artisans#${artisanId}`;
 
@@ -1856,6 +1902,10 @@ function MarketingSection({ artisanId, displayName }: { artisanId: string; displ
 
   return (
     <div className="max-w-3xl space-y-5">
+      <Card>
+        <SectionTitle helper="Used in your dashboard and seller profile">Profile picture</SectionTitle>
+        <ProfileImageUpload src={account?.avatarUrl} name={displayName} size="lg" />
+      </Card>
       <Card>
         <SectionTitle helper="Promote your work on other platforms">Share Your Profile</SectionTitle>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -2395,9 +2445,9 @@ function SettingsSection({ artisanId, account }: { artisanId: string; account: R
       <Card>
         <SectionTitle helper="Your store settings">Workshop & Store Settings</SectionTitle>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            updateProfile({
+            try { await updateProfile({
               businessName: form.name,
               displayName: form.name,
               storeDescription: form.description,
@@ -2406,6 +2456,7 @@ function SettingsSection({ artisanId, account }: { artisanId: string; account: R
             setSaved(true);
             toast.success("Settings saved.");
             setTimeout(() => setSaved(false), 3000);
+            } catch (error) { toast.error(error instanceof Error ? error.message : "Settings could not be saved."); }
           }}
           className="space-y-4"
         >

@@ -19,6 +19,8 @@ import {
 import { Logo } from "@/components/site/Logo";
 import { useAccount } from "@/lib/account-context";
 import { cn } from "@/lib/utils";
+import { VerificationNotice } from "@/components/account/VerificationNotice";
+import { ProfileImageUpload } from "@/components/upload/ProfileImageUpload";
 
 type DashboardView = "overview" | "saved" | "messages" | "settings";
 
@@ -26,12 +28,13 @@ const dashboardLinks = [
   { label: "Wholesale Overview", icon: LayoutDashboard, view: "overview" as const },
   { label: "Discover Products", icon: Search, href: "/marketplace" as const },
   { label: "Discover Brands", icon: Store, href: "/brands" as const },
-  { label: "Find Suppliers", icon: Compass, href: "/wholesale#supplier-title" as const },
-  { label: "Bulk Orders", icon: Boxes, href: "/wholesale#wholesale-catalog" as const },
+  { label: "Find Suppliers", icon: Compass, href: "/wholesale" as const, hash: "supplier-title" as const },
+  { label: "Bulk Orders", icon: Boxes, href: "/wholesale" as const, hash: "wholesale-catalog" as const },
   {
     label: "Requests for Quotations",
     icon: FileText,
-    href: "/wholesale#wholesale-catalog" as const,
+    href: "/wholesale" as const,
+    hash: "wholesale-catalog" as const,
   },
   { label: "Saved Suppliers", icon: Heart, view: "saved" as const },
   { label: "Messages", icon: Mail, view: "messages" as const },
@@ -95,7 +98,12 @@ export function WholesaleBuyerDashboard() {
             );
 
             return "href" in item ? (
-              <Link key={item.label} to={item.href} className={className}>
+              <Link
+                key={item.label}
+                to={item.href}
+                {...("hash" in item && item.hash ? { hash: item.hash } : {})}
+                className={className}
+              >
                 <Icon className="size-4" aria-hidden="true" /> {item.label}
               </Link>
             ) : (
@@ -111,8 +119,12 @@ export function WholesaleBuyerDashboard() {
           })}
         </nav>
         <div className="hidden border-t border-white/10 p-4 lg:block">
-          <p className="truncate text-sm font-medium">{account.displayName}</p>
-          <p className="mt-1 truncate text-xs text-white/50">{account.businessName}</p>
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#C99A3B] font-semibold text-[#252321]">
+              {account.avatarUrl ? <img src={account.avatarUrl} alt="" className="size-full object-cover" /> : account.displayName.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="min-w-0"><span className="block truncate text-sm font-medium">{account.displayName}</span><span className="mt-1 block truncate text-xs text-white/50">{account.businessName}</span></span>
+          </div>
           <button
             type="button"
             onClick={() => {
@@ -150,6 +162,7 @@ export function WholesaleBuyerDashboard() {
             <LogOut className="size-4" aria-hidden="true" /> Sign Out
           </button>
         </header>
+        <div className="mt-6"><VerificationNotice /></div>
 
         {view === "overview" && (
           <>
@@ -217,8 +230,8 @@ export function WholesaleBuyerDashboard() {
               ))}
             </section>
             <p className="mt-5 text-xs leading-5 text-muted-foreground">
-              Business registration information is saved only in this browser in the current
-              preview. Registration does not verify your business.
+              Your business profile is stored in your ORIGIN account. Registration does not verify
+              your business; check the verification status above before using restricted B2B features.
             </p>
           </>
         )}
@@ -236,7 +249,13 @@ export function WholesaleBuyerDashboard() {
           />
         )}
         {view === "settings" && (
-          <section className="mt-7 max-w-3xl rounded-2xl bg-white p-5 shadow-sm sm:p-7">
+          <section className="mt-7 max-w-3xl space-y-5">
+            <div className="rounded-2xl bg-white p-5 shadow-sm sm:p-7">
+              <h2 className="font-display text-2xl font-semibold">Profile picture</h2>
+              <p className="mt-1 mb-4 text-sm text-muted-foreground">JPEG, PNG, or WebP up to 5 MB.</p>
+              <ProfileImageUpload src={account.avatarUrl} name={account.displayName} size="lg" />
+            </div>
+            <div className="rounded-2xl bg-white p-5 shadow-sm sm:p-7">
             <h2 className="font-display text-2xl font-semibold">Business Account</h2>
             <dl className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
               <AccountDetail label="Contact" value={account.displayName} />
@@ -256,6 +275,7 @@ export function WholesaleBuyerDashboard() {
                 Interested categories: {profile.productCategories.join(", ")}
               </p>
             ) : null}
+            </div>
           </section>
         )}
       </main>

@@ -19,7 +19,8 @@ export class CartService {
             product: {
               include: {
                 images: { where: { isPrimary: true }, take: 1 },
-                supplier: { select: { businessName: true } },
+                variants: { select: { id: true, name: true, sku: true } },
+                seller: { select: { businessName: true } },
                 inventory: { select: { quantityOnHand: true, quantityReserved: true } },
               },
             },
@@ -37,7 +38,8 @@ export class CartService {
               product: {
                 include: {
                   images: { where: { isPrimary: true }, take: 1 },
-                  supplier: { select: { businessName: true } },
+                  variants: { select: { id: true, name: true, sku: true } },
+                  seller: { select: { businessName: true } },
                   inventory: { select: { quantityOnHand: true, quantityReserved: true } },
                 },
               },
@@ -54,10 +56,10 @@ export class CartService {
     const buyer = await this.getBuyerOrThrow(user);
     const product = await this.prisma.product.findUnique({
       where: { id: productId },
-      include: { inventory: true },
+      include: { inventory: true, seller: { select: { isActive: true, verificationStatus: true } } },
     });
 
-    if (!product || product.status !== 'ACTIVE') {
+    if (!product || product.status !== 'ACTIVE' || !product.seller.isActive || product.seller.verificationStatus !== 'APPROVED') {
       throw new NotFoundException('Product not found or not available.');
     }
     if (quantity < product.moq) {
@@ -122,7 +124,40 @@ export class CartService {
 
   private async getBuyerOrThrow(user: JwtPayload) {
     const buyer = await this.prisma.buyerProfile.findUnique({ where: { userId: user.sub } });
-    if (!buyer) throw new ForbiddenException('Buyer profile not found.');
-    return buyer;
+    if (buyer) return buyer;
+
+    if (user.role === 'SELLER') {
+      const seller = await this.prisma.sellerProfile.findUnique({ where: { userId: user.sub } });
+      if (seller) {
+        const create = {
+          userId: user.sub,
+          displayName: seller.displayName ?? seller.businessName,
+          phone: seller.phone,
+          country: seller.country,
+        };
+        try {
+          return await this.prisma.buyerProfile.upsert({
+            where: { userId: user.sub },
+            create,
+            update: {},
+          });
+        } catch (error) {
+          // A concurrent request may win profile creation on Prisma versions
+          // that cannot delegate this upsert to PostgreSQL. Re-read only when
+          // the unique key now exists; propagate every unrelated DB error.
+          const code = error && typeof error === 'object' && 'code' in error
+            ? (error as { code?: unknown }).code
+            : undefined;
+          if (code === 'P2002') {
+            const concurrentBuyer = await this.prisma.buyerProfile.findUnique({
+              where: { userId: user.sub },
+            });
+            if (concurrentBuyer) return concurrentBuyer;
+          }
+          throw error;
+        }
+      }
+    }
+    throw new ForbiddenException('Buyer profile not found.');
   }
 }

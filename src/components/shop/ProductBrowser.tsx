@@ -25,7 +25,6 @@ import {
   type MerchantType,
 } from "@/data/catalog";
 import { filterProducts, sortLabels, type BrowseSearch, type SortId } from "@/lib/catalog-filters";
-import { formatPrice } from "@/lib/currency";
 import { useShop } from "@/lib/shop-context";
 import { cn } from "@/lib/utils";
 
@@ -74,7 +73,7 @@ function FilterPanel({
   update: (patch: Patch) => void;
   reset: () => void;
 }) {
-  const { currency } = useShop();
+  const { formatPrice } = useShop();
   const [price, setPrice] = useState(search.max ?? MAX_PRICE_USD);
 
   function option(key: ListKey, value: string, label: string, count: number) {
@@ -153,9 +152,9 @@ function FilterPanel({
           className="mt-2"
         />
         <p className="flex justify-between text-xs text-muted-foreground">
-          <span>{formatPrice(0, currency)}</span>
+          <span>{formatPrice(0)}</span>
           <span>
-            Up to {formatPrice(price, currency)}
+            Up to {formatPrice(price)}
             {price >= MAX_PRICE_USD ? "+" : ""}
           </span>
         </p>

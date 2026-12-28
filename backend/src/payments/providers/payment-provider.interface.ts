@@ -5,13 +5,16 @@
  */
 export interface InitPaymentInput {
   internalReference: string;
+  /** Original ORIGIN order ID, retained separately from the provider reference. */
+  orderReference: string;
   idempotencyKey: string;
   amountMinorUnits: bigint;
   currency: string;
   customerEmail: string;
   customerName: string;
-  returnUrl: string;
-  callbackUrl: string;
+  returnUrl?: string;
+  callbackUrl?: string;
+  preferredPaymentMethods?: string[];
   description: string;
   metadata?: Record<string, string>;
 }
@@ -22,10 +25,11 @@ export interface InitPaymentResult {
 }
 
 export interface VerifyPaymentResult {
-  status: 'SUCCEEDED' | 'FAILED' | 'PENDING' | 'CANCELLED';
+  status: 'SUCCEEDED' | 'FAILED' | 'PENDING' | 'CANCELLED' | 'EXPIRED';
   amountMinorUnits: bigint;
   currency: string;
   providerReference: string;
+  merchantReference?: string;
   rawResponse: unknown;
 }
 

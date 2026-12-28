@@ -39,40 +39,25 @@ export class ChapaWebhookController {
     @Headers() headers: Record<string, string>,
   ) {
     const chapaConfig = this.config.get('chapa', { infer: true })!;
-    const authMode = chapaConfig.webhookAuthMode;
-
-    if (authMode === 'hmac') {
-      // Chapa sends HMAC-SHA256 of the raw body in x-chapa-signature header
-      const signature = headers['x-chapa-signature'] ?? headers['x-chapa-webhook-secret'];
-      if (!signature) {
-        throw new UnauthorizedException('Missing webhook signature.');
-      }
-
-      // Verify against raw bytes — never the parsed/re-serialised body
-      const valid = verifyHmacSha256(rawBody, chapaConfig.webhookSecret!, signature);
-      if (!valid) {
-        this.logger.warn('Chapa webhook signature verification failed');
-        throw new UnauthorizedException('Webhook signature invalid.');
-      }
-    } else if (authMode === 'token') {
-      // Token-based auth mode
-      const token = headers['x-chapa-secret'];
-      if (!token || token !== chapaConfig.webhookSecret) {
-        throw new UnauthorizedException('Webhook token invalid.');
-      }
+    const signature = headers['x-chapa-signature'];
+    if (!signature || !chapaConfig.webhookSecret ||
+      !verifyHmacSha256(rawBody, chapaConfig.webhookSecret, signature)) {
+      this.logger.warn('Chapa webhook signature verification failed');
+      throw new UnauthorizedException('Webhook signature invalid.');
     }
 
     let eventData: Record<string, unknown>;
     try {
-      eventData = JSON.parse(rawBody.toString('utf8')) as Record<string, unknown>;
+      const parsed: unknown = JSON.parse(rawBody.toString('utf8'));
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Webhook JSON must be an object.');
+      }
+      eventData = parsed as Record<string, unknown>;
     } catch {
       throw new BadRequestException('Webhook body is not valid JSON.');
     }
 
-    // Async processing — idempotent, errors logged, 200 returned to Chapa
-    await this.paymentsService.processWebhookEvent(rawBody, 'CHAPA', eventData).catch((err) =>
-      this.logger.error(`Chapa webhook processing error: ${(err as Error).message}`),
-    );
+    await this.paymentsService.processWebhookEvent(rawBody, 'CHAPA', eventData);
 
     return { received: true };
   }

@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Eye, EyeOff, Globe2, ShieldCheck } from "lucide-react";
 import { z } from "zod";
+import { toast } from "sonner";
 
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
@@ -175,7 +176,7 @@ function Field({
   id: string;
   label: string;
   required?: boolean;
-  error?: string;
+  error?: string | undefined;
   hint?: string;
   children: ReactNode;
 }) {
@@ -206,7 +207,7 @@ function PasswordInput({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  error?: string;
+  error?: string | undefined;
 }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -248,7 +249,6 @@ export function WholesaleBuyerRegistrationPage() {
   const [values, setValues] = useState<WholesaleValues>(initialValues);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
 
   const passwordChecks = useMemo(
     () => [
@@ -262,14 +262,15 @@ export function WholesaleBuyerRegistrationPage() {
 
   function update<K extends keyof WholesaleValues>(key: K, value: WholesaleValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
-    setErrors((current) => ({ ...current, [key]: undefined, form: undefined }));
-    setSuccessMessage("");
+    setErrors((current) => {
+      const { [key]: _fieldError, form: _formError, ...remaining } = current;
+      return remaining;
+    });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrors({});
-    setSuccessMessage("");
     const parsed = wholesaleSchema.safeParse(values);
     if (!parsed.success) {
       const next: FormErrors = {};
@@ -285,7 +286,7 @@ export function WholesaleBuyerRegistrationPage() {
     try {
       const data = parsed.data;
       const acceptedAt = new Date().toISOString();
-      await registerWholesale({
+      const result = await registerWholesale({
         email: data.email,
         password: data.password,
         displayName: data.fullName,
@@ -294,21 +295,23 @@ export function WholesaleBuyerRegistrationPage() {
         phone: `${data.phoneCode} ${data.phoneNumber.trim()}`,
         wholesaleProfile: {
           businessType: data.businessType,
-          registrationNumber: data.registrationNumber || undefined,
+          ...(data.registrationNumber ? { registrationNumber: data.registrationNumber } : {}),
           streetAddress: data.streetAddress,
           city: data.city,
           region: data.region,
-          postalCode: data.postalCode || undefined,
-          website: data.website || undefined,
-          description: data.description || undefined,
+          ...(data.postalCode ? { postalCode: data.postalCode } : {}),
+          ...(data.website ? { website: data.website } : {}),
+          ...(data.description ? { description: data.description } : {}),
           productCategories: data.productCategories,
-          expectedVolume: data.expectedVolume || undefined,
-          targetCountries: data.targetCountries || undefined,
+          ...(data.expectedVolume ? { expectedVolume: data.expectedVolume } : {}),
+          ...(data.targetCountries ? { targetCountries: data.targetCountries } : {}),
           termsAcceptedAt: acceptedAt,
           privacyAcceptedAt: acceptedAt,
         },
       });
-      setSuccessMessage("Your wholesale account is ready. Opening your buyer dashboard…");
+      toast.success(result.verificationEmailSent
+        ? "Wholesale account created. A verification email was accepted for delivery."
+        : "Wholesale account created. You can verify your email from your dashboard.");
       await navigate({ to: "/dashboard/wholesale", replace: true });
     } catch (cause) {
       setErrors({
@@ -741,14 +744,6 @@ export function WholesaleBuyerRegistrationPage() {
               {errors.form}
             </p>
           )}
-          {successMessage && (
-            <p
-              role="status"
-              className="mt-5 rounded-lg bg-[#F0F5EF] px-4 py-3 text-sm font-medium text-[#31513A]"
-            >
-              {successMessage}
-            </p>
-          )}
           <div className="mt-7 border-t border-border pt-6">
             <Button
               type="submit"
@@ -779,9 +774,8 @@ export function WholesaleBuyerRegistrationPage() {
             </Link>
           </p>
           <p className="mx-auto max-w-3xl pt-2 text-xs leading-5">
-            This preview stores accounts and business details in this browser. Wholesale
-            registration uses the existing demo sign-in; no server authentication or database is
-            connected yet. Do not enter sensitive information or a password you use elsewhere.
+            Account records and wholesale business details are stored by the ORIGIN marketplace
+            service. Verification is required before sign in.
           </p>
         </div>
       </div>
@@ -799,7 +793,7 @@ function ConsentField({
   id: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  error?: string;
+  error?: string | undefined;
   children: ReactNode;
 }) {
   return (

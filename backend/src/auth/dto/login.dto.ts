@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Matches, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 
@@ -11,4 +11,8 @@ export class LoginDto {
   @ApiProperty()
   @IsString() @MinLength(1)
   password: string;
+
+  @ApiProperty({ required: false, description: 'Required for administrator accounts' })
+  @IsOptional() @IsString() @Matches(/^\d{6}$/)
+  mfaCode?: string;
 }

@@ -49,16 +49,37 @@ function isErrorLike(value: unknown): value is Error {
   return value instanceof Error;
 }
 
+function isExpectedRequestAbort(error: Error): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < CAUSE_DEPTH_LIMIT && current instanceof Error; depth++) {
+    const code = (current as NodeJS.ErrnoException).code;
+    if (
+      current.name === "AbortError" ||
+      code === "ABORT_ERR" ||
+      code === "ECONNRESET" ||
+      code === "ERR_STREAM_PREMATURE_CLOSE" ||
+      current.message.trim().toLowerCase() === "aborted"
+    ) {
+      return true;
+    }
+    current = current.cause;
+  }
+  return false;
+}
+
 // Wrap console.error so errors logged by any layer — including h3's internal
 // unhandled-error logging, which this file cannot hook directly — are both
 // recorded for consumeLastCapturedError and expanded before serialization.
 const originalConsoleError = console.error.bind(console);
 console.error = (...args: unknown[]) => {
+  let requestWasAborted = false;
   const expanded = args.map((arg) => {
     if (!isErrorLike(arg)) return arg;
     record(arg);
+    requestWasAborted ||= isExpectedRequestAbort(arg);
     return describeError(arg);
   });
+  if (requestWasAborted) return;
   originalConsoleError(...expanded);
 };
 

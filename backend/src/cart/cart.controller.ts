@@ -20,7 +20,7 @@ class UpdateCartItemDto {
 
 @ApiTags('Cart')
 @ApiBearerAuth()
-@Roles(UserRole.BUYER)
+@Roles(UserRole.BUYER, UserRole.SELLER)
 @Controller('cart')
 export class CartController {
   constructor(private readonly cartService: CartService) {}

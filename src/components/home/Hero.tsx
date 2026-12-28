@@ -121,7 +121,8 @@ export function Hero() {
         </CarouselContent>
       </Carousel>
 
-      <div className="pointer-events-none absolute inset-0 z-10 bg-linear-to-r from-background via-background/90 to-transparent md:via-background/75" />
+      <div className="pointer-events-none absolute inset-0 z-10 bg-linear-to-r from-background/70 via-background/40 to-transparent md:via-background/20" />
+
       <div className="absolute top-3 right-3 z-30 flex gap-2 sm:top-4 sm:right-5">
         <label className="sr-only" htmlFor="hero-language">
           Language

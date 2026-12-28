@@ -4,7 +4,7 @@
  */
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+import request = require('supertest');
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/database/prisma.service';
 
@@ -18,6 +18,7 @@ describe('Auth (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api/v1');
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.init();
     prisma = moduleFixture.get<PrismaService>(PrismaService);
@@ -91,13 +92,16 @@ describe('Auth (e2e)', () => {
   });
 
   describe('POST /auth/login', () => {
-    it('rejects login before email verification (account PENDING_VERIFICATION)', async () => {
-      // Account requires email verification before ACTIVE status
+    it('allows a buyer to sign in while email verification is pending', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/auth/login')
-        .send({ email: buyerEmail, password: buyerPassword });
-      // Should fail because status is PENDING_VERIFICATION
-      expect([200, 401, 403]).toContain(res.status);
+        .send({ email: buyerEmail, password: buyerPassword })
+        .expect(200);
+      expect(res.body.data.accessToken).toBeDefined();
+      accessToken = res.body.data.accessToken;
+      const user = await prisma.user.findUnique({ where: { id: buyerUserId } });
+      expect(user?.emailVerified).toBe(false);
+      expect(user?.status).toBe('ACTIVE');
     });
 
     it('rejects wrong password', async () => {
@@ -114,7 +118,7 @@ describe('Auth (e2e)', () => {
         .expect(401);
     });
 
-    it('issues tokens after email verification', async () => {
+    it('continues issuing tokens after email verification', async () => {
       // Directly mark email as verified in test DB
       if (!buyerUserId) return;
       await prisma.user.update({

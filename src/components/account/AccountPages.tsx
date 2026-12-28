@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -21,7 +21,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useAccount, type BusinessType, type SellerCategory } from "@/lib/account-context";
+import { apiRequest } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { ProfileImageUpload } from "@/components/upload/ProfileImageUpload";
 
 const countries = [
   "Ethiopia",
@@ -71,7 +73,10 @@ const onboardingSchema = z.object({
   businessType: z.enum(["brand", "manufacturer", "artisan", "cooperative", "enterprise"]),
   country: z.string().min(1, "Choose your country."),
   storeDescription: z.string().trim().min(20, "Tell buyers a little more about your store."),
-  storeUrl: z.string().trim().max(80, "Use a store address under 80 characters."),
+  storeUrl: z.string().trim().max(80, "Use a store address under 80 characters.").refine(
+    (value) => !value || /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(value),
+    "Use letters, numbers, and hyphens only; do not include origin.market/.",
+  ),
 });
 
 type BuyerValues = z.infer<typeof buyerSchema>;
@@ -306,7 +311,7 @@ function OAuthNotice() {
   return (
     <div className="space-y-1 text-center text-xs leading-5 text-muted-foreground">
       <p>Google and Apple sign-in will be available when ORIGIN connects an OAuth provider.</p>
-      <p>Email accounts in this preview are saved in this browser only.</p>
+      <p>Email accounts are verified and stored by the ORIGIN marketplace service.</p>
     </div>
   );
 }
@@ -453,7 +458,7 @@ export function BuyerRegistrationPage() {
     }
     setSubmitting(true);
     try {
-      await register({
+      const result = await register({
         role: "buyer",
         email: values.email,
         displayName: values.name,
@@ -462,7 +467,8 @@ export function BuyerRegistrationPage() {
         buyerType: values.buyerType,
         password: values.password,
       });
-      await navigate({ to: "/dashboard/buyer" });
+      toast.success(result.verificationEmailSent ? "Account created. A verification email was accepted for delivery." : "Account created. You can verify your email from your dashboard.");
+      await navigate({ to: "/dashboard/buyer", replace: true });
     } catch (error) {
       setErrors({
         form: error instanceof Error ? error.message : "We couldn't create your account.",
@@ -601,7 +607,7 @@ export function SellerRegistrationPage() {
     }
     setSubmitting(true);
     try {
-      await register({
+      const result = await register({
         role: "seller",
         email: values.email,
         displayName: values.businessName,
@@ -610,7 +616,8 @@ export function SellerRegistrationPage() {
         businessType: values.businessType,
         password: values.password,
       });
-      await navigate({ to: "/seller/onboarding" });
+      toast.success(result.verificationEmailSent ? "Seller account created. A verification email was accepted for delivery." : "Seller account created. You can verify your email from your dashboard.");
+      await navigate({ to: "/dashboard/seller", replace: true });
     } catch (error) {
       setErrors({
         form: error instanceof Error ? error.message : "We couldn't create your account.",
@@ -731,6 +738,8 @@ export function SignInPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotMessage, setForgotMessage] = useState("");
 
   useEffect(() => {
     if (!ready || !account) return;
@@ -770,13 +779,40 @@ export function SignInPage() {
     }
   }
 
+  async function requestPasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const parsedEmail = z.string().trim().email("Enter a valid email address.").safeParse(email);
+    if (!parsedEmail.success) {
+      setError(parsedEmail.error.issues[0]?.message ?? "Enter a valid email address.");
+      return;
+    }
+    setError("");
+    setForgotMessage("");
+    setSubmitting(true);
+    try {
+      await apiRequest("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email: parsedEmail.data }) });
+      setForgotMessage("If an account matches that email, check your inbox for reset instructions if delivery is available.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "We couldn't request a password reset.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <RegistrationFrame
       eyebrow="Welcome back"
       title="Sign in to ORIGIN"
       subtitle="Pick up where you left off with your orders, saved products, and store."
     >
-      <form onSubmit={submit} noValidate className="space-y-4">
+      {forgotMode ? <form onSubmit={(event) => void requestPasswordReset(event)} noValidate className="space-y-4">
+        <p className="text-sm text-muted-foreground">Enter the email address for your ORIGIN account. If it exists, reset instructions will be sent when delivery is available.</p>
+        <Field id="reset-email" label="Email address"><Input id="reset-email" type="email" value={email} onChange={(event) => setEmail(event.currentTarget.value)} autoComplete="email" /></Field>
+        {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+        {forgotMessage && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{forgotMessage}</p>}
+        <Button type="submit" disabled={submitting} className="h-11 w-full rounded-full bg-[#292929] text-white hover:bg-[#202020]">{submitting ? "Requesting…" : "Send reset instructions"}</Button>
+        <button type="button" onClick={() => { setForgotMode(false); setError(""); setForgotMessage(""); }} className="w-full text-center text-sm font-medium text-primary hover:underline">Back to sign in</button>
+      </form> : <form onSubmit={submit} noValidate className="space-y-4">
         <Field id="email" label="Email address">
           <Input
             id="email"
@@ -786,6 +822,7 @@ export function SignInPage() {
             autoComplete="email"
           />
         </Field>
+        <div className="flex justify-end"><button type="button" onClick={() => { setForgotMode(true); setError(""); setForgotMessage(""); }} className="text-xs font-medium text-primary hover:underline">Forgot password?</button></div>
         <PasswordField value={password} onChange={setPassword} />
         {error && (
           <p role="alert" className="text-sm font-medium text-destructive">
@@ -799,7 +836,7 @@ export function SignInPage() {
         >
           {submitting ? "Signing in…" : "Sign In"}
         </Button>
-      </form>
+      </form>}
       <AuthDivider />
       <OAuthOptions
         onUnavailable={(provider) => toast.info(`${provider} sign-in is not configured yet.`)}
@@ -813,6 +850,50 @@ export function SignInPage() {
       </p>
     </RegistrationFrame>
   );
+}
+
+export function VerifyEmailPage() {
+  const verificationStarted = useRef(false);
+  const [status, setStatus] = useState<"verifying" | "verified" | "error">("verifying");
+  const [message, setMessage] = useState("Checking your verification link…");
+  const [signInRequired, setSignInRequired] = useState(false);
+  const [administratorVerification, setAdministratorVerification] = useState(false);
+  useEffect(() => {
+    if (verificationStarted.current) return;
+    verificationStarted.current = true;
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (!token) {
+      setStatus("error");
+      setMessage("This verification link is missing its token.");
+      return;
+    }
+    apiRequest<{ accessToken?: string; refreshToken?: string; signInRequired?: boolean; administrator?: boolean }>("/auth/verify-email", {
+      method: "POST", body: JSON.stringify({ token }),
+    }).then((result) => {
+      if (result.accessToken && result.refreshToken) {
+        sessionStorage.setItem("access_token", result.accessToken);
+        sessionStorage.setItem("refresh_token", result.refreshToken);
+      }
+      if (result.signInRequired) {
+        setSignInRequired(true);
+        setAdministratorVerification(Boolean(result.administrator));
+        setStatus("verified");
+        setMessage("Your email is verified. Sign in with your password and administrator MFA code to continue.");
+        return;
+      }
+      setStatus("verified");
+      setMessage("Your email is verified. Opening your account…");
+      window.setTimeout(() => window.location.assign("/account"), 800);
+    }).catch((error: unknown) => {
+      setStatus("error");
+      setMessage(error instanceof Error ? error.message : "This verification link is invalid or expired.");
+    });
+  }, []);
+  return <RegistrationFrame eyebrow="Email verification" title={status === "verified" ? "Email verified" : status === "error" ? "Verification failed" : "Verifying email"} subtitle={message}>
+    {administratorVerification && <a href="/admin/login" className="mt-4 block text-center text-sm font-semibold text-primary underline">Continue to administrator sign in</a>}
+    {status === "error" && <Link to="/account" className="mt-4 block text-center text-sm font-semibold text-primary underline">Return to sign in</Link>}
+    {signInRequired && !administratorVerification && <Link to="/account" className="mt-4 block text-center text-sm font-semibold text-primary underline">Return to sign in</Link>}
+  </RegistrationFrame>;
 }
 
 const sellerCategories: { id: SellerCategory; title: string; note: string; icon: ReactNode }[] = [
@@ -847,6 +928,21 @@ const sellerCategories: { id: SellerCategory; title: string; note: string; icon:
     icon: <Building2 />,
   },
 ];
+
+const businessTypeByCategory: Record<SellerCategory, BusinessType> = {
+  "independent-brand": "brand",
+  "manufacturer-producer": "manufacturer",
+  "artisan-creator": "artisan",
+  "cooperative-collective": "cooperative",
+  "enterprise-partner": "enterprise",
+};
+const categoryByBusinessType: Record<BusinessType, SellerCategory> = {
+  brand: "independent-brand",
+  manufacturer: "manufacturer-producer",
+  artisan: "artisan-creator",
+  cooperative: "cooperative-collective",
+  enterprise: "enterprise-partner",
+};
 
 export function SellerOnboardingPage() {
   const navigate = useNavigate();
@@ -894,7 +990,10 @@ export function SellerOnboardingPage() {
 
   function update<K extends keyof OnboardingValues>(key: K, value: OnboardingValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
-    setErrors((current) => ({ ...current, [key]: "" }));
+    setErrors((current) => {
+      const { [key]: _fieldError, form: _formError, ...remaining } = current;
+      return remaining;
+    });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -905,17 +1004,25 @@ export function SellerOnboardingPage() {
       return;
     }
     setSaving(true);
-    updateProfile({
-      sellerCategory: values.category,
-      businessName: values.businessName,
-      displayName: values.businessName,
-      businessType: values.businessType,
-      country: values.country,
-      storeDescription: values.storeDescription,
-      storeUrl: values.storeUrl,
-    });
-    await navigate({ to: "/dashboard/seller" });
-    setSaving(false);
+    try {
+      await updateProfile({
+        sellerCategory: values.category,
+        businessName: values.businessName.trim(),
+        displayName: values.businessName.trim(),
+        businessType: values.businessType,
+        country: values.country.trim(),
+        storeDescription: values.storeDescription.trim(),
+        storeUrl: values.storeUrl.trim().toLowerCase(),
+      });
+      toast.success("Brand profile saved.");
+      await navigate({ to: "/dashboard/seller", replace: true });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not save your brand profile. Try again.";
+      setErrors((current) => ({ ...current, form: message }));
+      toast.error(message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -926,6 +1033,10 @@ export function SellerOnboardingPage() {
           title="Tell us about your business"
           subtitle="Help buyers understand what you make and the story behind your store."
         />
+        <div className="mb-6 flex flex-col items-center rounded-xl border border-border bg-secondary/30 p-5">
+          <p className="mb-3 text-sm font-semibold">Brand profile picture</p>
+          <ProfileImageUpload src={account.avatarUrl} name={account.displayName} size="lg" />
+        </div>
         <form onSubmit={submit} noValidate className="space-y-6">
           <fieldset>
             <legend className="mb-3 text-sm font-semibold">
@@ -947,7 +1058,10 @@ export function SellerOnboardingPage() {
                     name="category"
                     value={category.id}
                     checked={values.category === category.id}
-                    onChange={() => update("category", category.id)}
+                    onChange={() => {
+                      update("category", category.id);
+                      update("businessType", businessTypeByCategory[category.id]);
+                    }}
                     className="sr-only"
                   />
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-[#B89552]">
@@ -977,15 +1091,19 @@ export function SellerOnboardingPage() {
                 id="businessName"
                 value={values.businessName}
                 onChange={(event) => update("businessName", event.currentTarget.value)}
+                aria-invalid={Boolean(errors.businessName)}
               />
             </Field>
             <Field id="businessType" label="Business type" error={errors.businessType}>
               <select
                 id="businessType"
                 value={values.businessType}
-                onChange={(event) =>
-                  update("businessType", event.currentTarget.value as BusinessType)
-                }
+                onChange={(event) => {
+                  const businessType = event.currentTarget.value as BusinessType;
+                  update("businessType", businessType);
+                  update("category", categoryByBusinessType[businessType]);
+                }}
+                aria-invalid={Boolean(errors.businessType)}
                 className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
               >
                 <option value="brand">Independent brand</option>
@@ -1007,6 +1125,7 @@ export function SellerOnboardingPage() {
                   id="storeUrl"
                   value={values.storeUrl}
                   onChange={(event) => update("storeUrl", event.currentTarget.value)}
+                  aria-invalid={Boolean(errors.storeUrl)}
                   className="min-w-0 flex-1 bg-transparent outline-none"
                 />
               </div>
@@ -1018,6 +1137,7 @@ export function SellerOnboardingPage() {
               rows={4}
               value={values.storeDescription}
               onChange={(event) => update("storeDescription", event.currentTarget.value)}
+              aria-invalid={Boolean(errors.storeDescription)}
               placeholder="Share your craft, materials, and what makes your products distinctive."
               className="w-full resize-y rounded-md border border-input bg-card px-3 py-2 text-sm leading-6 placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
             />
@@ -1026,6 +1146,7 @@ export function SellerOnboardingPage() {
             You can update your business information and store details from your seller dashboard
             settings.
           </p>
+          {errors.form && <p role="alert" className="text-sm font-medium text-destructive">{errors.form}</p>}
           <div className="flex justify-end">
             <Button
               type="submit"

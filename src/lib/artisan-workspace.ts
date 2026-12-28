@@ -1,5 +1,5 @@
 /**
- * Artisan Workspace — in-memory data models and localStorage helpers.
+ * Artisan Workspace transient view models. Persistent seller data is served by the API.
  *
  * All financial figures are stored verbatim; no commission percentages are
  * hard-coded here. The platform commission field is set by the platform
@@ -189,7 +189,7 @@ export interface ArtisanPayout {
 }
 
 // ---------------------------------------------------------------------------
-// Artisan profile extension (stored in localStorage alongside AccountProfile)
+// Artisan profile extension (transient view model; saved profile fields use the account API)
 // ---------------------------------------------------------------------------
 
 export interface ArtisanProfileExtension {
@@ -222,23 +222,13 @@ export interface ArtisanProfileExtension {
 // Storage helpers
 // ---------------------------------------------------------------------------
 
+const transientWorkspaceState = new Map<string, unknown>();
+
 function readKey<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
+  return (transientWorkspaceState.get(key) as T | undefined) ?? fallback;
 }
 
-function writeKey<T>(key: string, value: T): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* quota exceeded — silent */
-  }
-}
+function writeKey<T>(key: string, value: T): void { transientWorkspaceState.set(key, value); }
 
 // ---------------------------------------------------------------------------
 // Per-artisan CRUD helpers

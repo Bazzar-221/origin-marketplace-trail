@@ -6,11 +6,15 @@ import {
   Bell,
   Bookmark,
   BriefcaseBusiness,
+  Building2,
   ChevronDown,
+  ChevronRight,
   CircleDollarSign,
   CircleHelp,
   CreditCard,
+  Globe2,
   Heart,
+  HelpCircle,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -23,8 +27,12 @@ import {
   ShoppingBag,
   ShoppingCart,
   Store,
+  TrendingUp,
+  Truck,
   User,
+  UserCheck,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,24 +41,112 @@ import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccount, type AccountRole } from "@/lib/account-context";
+import { VerificationNotice } from "@/components/account/VerificationNotice";
 import { useShop } from "@/lib/shop-context";
 import { cn } from "@/lib/utils";
-import { ArtisanWorkspace } from "@/components/account/ArtisanWorkspace";
+import {
+  SellerOverviewPage,
+  BusinessProfilePage,
+  SalesCustomersPage,
+  FinanceGrowthPage,
+  AccountOverviewPage,
+  ProductsCatalogPage,
+  InventoryPage,
+  SellerOrdersPage,
+  SalesAnalyticsPage,
+  VerificationPage,
+  HelpSupportPage,
+  ComingSoonPage,
+  ActivityPage,
+} from "@/components/account/SellerWorkspace";
 
 type DashboardItem = { title: string; icon: typeof LayoutDashboard };
-const sellerItems: DashboardItem[] = [
-  { title: "Overview", icon: LayoutDashboard },
-  { title: "My Artisan Profile", icon: User },
-  { title: "Products", icon: Package },
-  { title: "Orders", icon: ShoppingBag },
-  { title: "Wholesale Requests", icon: BriefcaseBusiness },
-  { title: "Messages", icon: Mail },
-  { title: "Marketing", icon: Megaphone },
-  { title: "Analytics", icon: BarChart3 },
-  { title: "Earnings & Payments", icon: CircleDollarSign },
-  { title: "Settings", icon: Settings },
-  { title: "Help & Support", icon: CircleHelp },
+
+// Grouped seller nav — mirrors the design screenshots
+type SellerNavGroup = {
+  group: string;
+  icon: typeof LayoutDashboard;
+  items: { title: string }[];
+};
+
+const sellerNavGroups: SellerNavGroup[] = [
+  {
+    group: "Overview",
+    icon: LayoutDashboard,
+    items: [
+      { title: "Dashboard" },
+      { title: "Activity" },
+      { title: "Insights" },
+    ],
+  },
+  {
+    group: "My Business",
+    icon: Building2,
+    items: [
+      { title: "Business Profile" },
+      { title: "Products & Catalog" },
+      { title: "Inventory" },
+      { title: "Pricing & Wholesale" },
+      { title: "Storefront" },
+    ],
+  },
+  {
+    group: "Sales & Customers",
+    icon: ShoppingBag,
+    items: [
+      { title: "Orders" },
+      { title: "RFQs" },
+      { title: "Customers" },
+      { title: "Messages" },
+      { title: "Reviews" },
+    ],
+  },
+  {
+    group: "Trade & Fulfillment",
+    icon: Truck,
+    items: [
+      { title: "Wholesale Orders" },
+      { title: "Shipping & Delivery" },
+      { title: "Trade Documents" },
+      { title: "Shipping Tracking" },
+      { title: "Returns & Disputes" },
+    ],
+  },
+  {
+    group: "Finance & Growth",
+    icon: Wallet,
+    items: [
+      { title: "Earnings & Payments" },
+      { title: "Payout History" },
+      { title: "Sales Analytics" },
+      { title: "Marketing" },
+    ],
+  },
+  {
+    group: "Account & Support",
+    icon: UserCheck,
+    items: [
+      { title: "Account Overview" },
+      { title: "Verification" },
+      { title: "Team Management" },
+      { title: "Account Settings" },
+      { title: "Security" },
+      { title: "Help & Support" },
+    ],
+  },
 ];
+
+// Which "active" values map to each top-level group page
+const SELLER_GROUP_PAGE: Record<string, string> = {
+  Dashboard: "Overview",
+  "Business Profile": "Business Profile",
+  "Products & Catalog": "Products & Catalog",
+  "Sales & Customers": "Sales & Customers",
+  Orders: "Orders",
+  "Earnings & Payments": "Finance & Growth",
+  "Account Overview": "Account Overview",
+};
+
 const buyerItems: DashboardItem[] = [
   { title: "Overview", icon: LayoutDashboard },
   { title: "My Orders", icon: Package },
@@ -78,12 +174,23 @@ export function DashboardPage({ role }: { role: Exclude<AccountRole, "wholesale-
   const navigate = useNavigate();
   const { account, ready, signOut, updateProfile } = useAccount();
   const shop = useShop();
-  const [active, setActive] = useState("Overview");
+  const [active, setActive] = useState("Dashboard");
   const [search, setSearch] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [brandInput, setBrandInput] = useState("");
-  const items = role === "seller" ? sellerItems : buyerItems;
+  // Track which seller groups are expanded
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
+    Overview: true,
+    "My Business": true,
+    "Sales & Customers": false,
+    "Trade & Fulfillment": false,
+    "Finance & Growth": false,
+    "Account & Support": false,
+  });
+
+  const toggleGroup = (group: string) =>
+    setExpandedGroups((prev) => ({ ...prev, [group]: !prev[group] }));
 
   useEffect(() => {
     if (!ready) return;
@@ -112,8 +219,6 @@ export function DashboardPage({ role }: { role: Exclude<AccountRole, "wholesale-
     );
   }
 
-  const title =
-    active === "Overview" ? `${role === "seller" ? "Artisan" : "Buyer"} Dashboard` : active;
   const signOutNow = () => {
     signOut();
     void navigate({ to: "/", replace: true });
@@ -127,6 +232,11 @@ export function DashboardPage({ role }: { role: Exclude<AccountRole, "wholesale-
     });
   };
 
+  // Determine which sub-items are "active" for seller highlight
+  const isSellerItemActive = (item: string) => item === active;
+  const isSellerGroupActive = (group: SellerNavGroup) =>
+    group.group === active || group.items.some((i) => i.title === active);
+
   return (
     <div className="flex min-h-screen bg-[#FAF8F3] text-[#262626]">
       {mobileOpen && (
@@ -136,13 +246,18 @@ export function DashboardPage({ role }: { role: Exclude<AccountRole, "wholesale-
           onClick={() => setMobileOpen(false)}
         />
       )}
+
+      {/* ------------------------------------------------------------------ */}
+      {/* Sidebar                                                              */}
+      {/* ------------------------------------------------------------------ */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col bg-[#252525] text-white transition-transform lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-[220px] flex-col bg-[#252525] text-white transition-transform lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div className="flex h-[76px] items-center justify-between border-b border-white/10 px-5">
+        {/* Logo */}
+        <div className="flex h-[72px] items-center justify-between border-b border-white/10 px-5">
           <Link to="/" aria-label="ORIGIN home" className="[&_*]:!text-[#F5F1E8]">
             <Logo inverted />
           </Link>
@@ -154,59 +269,136 @@ export function DashboardPage({ role }: { role: Exclude<AccountRole, "wholesale-
             <X className="size-5" />
           </button>
         </div>
-        <div className="px-4 pt-6 pb-2 text-[10px] font-semibold tracking-[0.18em] text-white/40 uppercase">
-          {role === "seller" ? "artisan workspace" : "buyer workspace"}
-        </div>
+
+        {/* Nav */}
         <nav
-          aria-label={`${role} dashboard`}
-          className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4"
+          aria-label="seller dashboard"
+          className="min-h-0 flex-1 overflow-y-auto px-3 py-3"
         >
-          {items.map(({ title: item, icon: Icon }) => (
-            <button
-              key={item}
-              onClick={() => {
-                setActive(item);
-                setMobileOpen(false);
-              }}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] transition-colors",
-                active === item
-                  ? "bg-white/10 text-white"
-                  : "text-white/65 hover:bg-white/5 hover:text-white",
-              )}
-            >
-              <Icon className={cn("size-[17px]", active === item && "text-[#B89552]")} />
-              {item}
-            </button>
-          ))}
+          {role === "seller" ? (
+            sellerNavGroups.map((group) => {
+              const GroupIcon = group.icon;
+              const groupActive = isSellerGroupActive(group);
+              const expanded = expandedGroups[group.group] ?? false;
+              const isTopLevelActive = active === group.group;
+
+              return (
+                <div key={group.group} className="mb-0.5">
+                  {/* Group header — also acts as a nav item for the top-level page */}
+                  <button
+                    onClick={() => {
+                      toggleGroup(group.group);
+                      setActive(group.group);
+                      setMobileOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] transition-colors",
+                      isTopLevelActive
+                        ? "bg-white/10 text-white"
+                        : "text-white/65 hover:bg-white/5 hover:text-white",
+                    )}
+                  >
+                    <GroupIcon
+                      className={cn("size-[16px] shrink-0", groupActive && "text-[#B89552]")}
+                    />
+                    <span className="flex-1 font-medium">{group.group}</span>
+                    <ChevronRight
+                      className={cn(
+                        "size-3.5 shrink-0 transition-transform text-white/40",
+                        expanded && "rotate-90",
+                      )}
+                    />
+                  </button>
+
+                  {/* Sub-items */}
+                  {expanded && (
+                    <div className="ml-4 mt-0.5 space-y-0.5 border-l border-white/10 pl-3">
+                      {group.items.map(({ title }) => (
+                        <button
+                          key={title}
+                          onClick={() => {
+                            setActive(title);
+                            setMobileOpen(false);
+                          }}
+                          className={cn(
+                            "flex w-full items-center rounded-md px-2 py-1.5 text-left text-[12px] transition-colors",
+                            isSellerItemActive(title)
+                              ? "bg-white/10 text-white font-medium"
+                              : "text-white/50 hover:bg-white/5 hover:text-white/80",
+                          )}
+                        >
+                          {title}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          ) : (
+            buyerItems.map(({ title: item, icon: Icon }) => (
+              <button
+                key={item}
+                onClick={() => {
+                  setActive(item);
+                  setMobileOpen(false);
+                }}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] transition-colors",
+                  active === item
+                    ? "bg-white/10 text-white"
+                    : "text-white/65 hover:bg-white/5 hover:text-white",
+                )}
+              >
+                <Icon className={cn("size-[17px]", active === item && "text-[#B89552]")} />
+                {item}
+              </button>
+            ))
+          )}
         </nav>
-        <div className="border-t border-white/10 p-4">
-          <div className="flex items-center gap-3 rounded-lg bg-white/5 p-3">
-            <div className="grid size-9 shrink-0 place-items-center rounded-full bg-[#B89552] text-sm font-semibold text-[#252525]">
-              {account.displayName.slice(0, 1).toUpperCase()}
+
+        {/* Footer — globe tagline + user */}
+        <div className="border-t border-white/10 p-3">
+          <div className="mb-2 flex items-center gap-2 rounded-lg px-2 py-1.5">
+            <Globe2 className="size-4 shrink-0 text-[#B89552]" />
+            <span className="text-[10px] leading-tight text-white/50">
+              Growing Together<br />in Global Trade
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5 rounded-lg bg-white/5 p-2.5">
+            <div className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-[#B89552] text-xs font-semibold text-[#252525]">
+              {account.avatarUrl ? (
+                <img src={account.avatarUrl} alt="" className="size-full object-cover" />
+              ) : (
+                account.displayName.slice(0, 1).toUpperCase()
+              )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{account.displayName}</p>
-              <p className="mt-0.5 truncate text-[11px] text-white/50">
-                {role === "seller" ? "Artisan account" : "Buyer account"}
+              <p className="truncate text-xs font-medium">{account.displayName}</p>
+              <p className="mt-0.5 truncate text-[10px] text-white/40">
+                {role === "seller" ? "Premium Seller" : "Buyer account"}
               </p>
             </div>
             <button
               onClick={signOutNow}
               title="Sign out"
               aria-label="Sign out"
-              className="rounded p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+              className="rounded p-1 text-white/40 hover:bg-white/10 hover:text-white"
             >
-              <LogOut className="size-4" />
+              <LogOut className="size-3.5" />
             </button>
           </div>
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 lg:pl-[264px]">
+      {/* ------------------------------------------------------------------ */}
+      {/* Main content                                                         */}
+      {/* ------------------------------------------------------------------ */}
+      <main className="min-w-0 flex-1 lg:pl-[220px]">
+        {/* Header */}
         <header
-          className="sticky top-0 z-20 flex h-[76px] items-center gap-3 border-b bg-white/95 px-4 backdrop-blur sm:px-7"
-          style={{ borderColor: palette.border }}
+          className="sticky top-0 z-20 flex h-[72px] items-center gap-3 border-b bg-white/95 px-4 backdrop-blur sm:px-7"
+          style={{ borderColor: "#E8E2D9" }}
         >
           <button
             aria-label="Open navigation"
@@ -219,8 +411,8 @@ export function DashboardPage({ role }: { role: Exclude<AccountRole, "wholesale-
             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#77736C]" />
             <Input
               value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-              placeholder="Search your workspace"
+              onChange={(e) => setSearch(e.currentTarget.value)}
+              placeholder={role === "seller" ? "Search products, orders or buyers…" : "Search your workspace"}
               aria-label="Search workspace"
               className="h-10 border-[#E8E2D9] bg-[#FAF8F3] pl-9"
             />
@@ -232,30 +424,40 @@ export function DashboardPage({ role }: { role: Exclude<AccountRole, "wholesale-
               className="relative rounded-lg p-2.5 text-[#77736C] hover:bg-[#F3F0E9]"
             >
               <Bell className="size-[18px]" />
-              <span className="absolute top-2 right-2 size-1.5 rounded-full bg-[#B89552]" />
+              <span className="absolute top-2 right-2 flex size-4 items-center justify-center rounded-full bg-[#B89552] text-[9px] font-bold text-white">
+                3
+              </span>
             </button>
             <div className="relative">
               <button
-                onClick={() => setProfileOpen((open) => !open)}
+                onClick={() => setProfileOpen((o) => !o)}
                 className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-[#F3F0E9]"
                 aria-expanded={profileOpen}
               >
-                <span className="grid size-8 place-items-center rounded-full bg-[#EAE2D5] text-xs font-semibold">
-                  {account.displayName.slice(0, 1).toUpperCase()}
+                <span className="grid size-8 place-items-center overflow-hidden rounded-full bg-[#EAE2D5] text-xs font-semibold">
+                  {account.avatarUrl ? (
+                    <img src={account.avatarUrl} alt="" className="size-full object-cover" />
+                  ) : (
+                    account.displayName.slice(0, 1).toUpperCase()
+                  )}
                 </span>
-                <span className="hidden max-w-32 truncate text-sm font-medium sm:block">
-                  {account.displayName}
-                </span>
-                <ChevronDown className="size-4 text-[#77736C]" />
+                <div className="hidden text-left sm:block">
+                  <p className="max-w-32 truncate text-sm font-semibold leading-none">
+                    {account.businessName ?? account.displayName}
+                  </p>
+                  {role === "seller" && (
+                    <p className="mt-0.5 text-[10px] text-[#77736C]">Premium Seller ▾</p>
+                  )}
+                </div>
               </button>
               {profileOpen && (
                 <div
                   className="absolute top-full right-0 mt-2 w-48 rounded-xl border bg-white p-1.5 shadow-lg"
-                  style={{ borderColor: palette.border }}
+                  style={{ borderColor: "#E8E2D9" }}
                 >
                   <button
                     onClick={() => {
-                      setActive(role === "seller" ? "Settings" : "Account Settings");
+                      setActive(role === "seller" ? "Account Overview" : "Account Settings");
                       setProfileOpen(false);
                     }}
                     className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-[#FAF8F3]"
@@ -273,22 +475,24 @@ export function DashboardPage({ role }: { role: Exclude<AccountRole, "wholesale-
             </div>
           </div>
         </header>
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-7 lg:px-10 lg:py-9">
-          <div className="mb-7">
-            <p className="text-xs font-medium tracking-wide text-[#77736C]">
-              {new Intl.DateTimeFormat("en", {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              }).format(new Date())}
-            </p>
-            <h1 className="mt-1 font-display text-2xl font-semibold sm:text-[30px]">{title}</h1>
-          </div>
+
+        {/* Page content */}
+        <div className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-7 lg:px-9 lg:py-8">
+          <VerificationNotice />
           {role === "seller" ? (
-            <ArtisanWorkspace
+            <SellerDashboardContent
               active={active}
               account={account}
-              onNavigate={setActive}
+              onNavigate={(s) => {
+                setActive(s);
+                // Auto-expand the parent group when navigating to a sub-item
+                for (const group of sellerNavGroups) {
+                  if (group.items.some((i) => i.title === s) || group.group === s) {
+                    setExpandedGroups((prev) => ({ ...prev, [group.group]: true }));
+                    break;
+                  }
+                }
+              }}
             />
           ) : (
             <BuyerContent
@@ -308,6 +512,90 @@ export function DashboardPage({ role }: { role: Exclude<AccountRole, "wholesale-
   );
 }
 
+// ---------------------------------------------------------------------------
+// Seller dashboard content router
+// ---------------------------------------------------------------------------
+function SellerDashboardContent({
+  active,
+  account,
+  onNavigate,
+}: {
+  active: string;
+  account: NonNullable<ReturnType<typeof useAccount>["account"]>;
+  onNavigate: (s: string) => void;
+}) {
+  // Overview group
+  if (active === "Overview" || active === "Dashboard")
+    return <SellerOverviewPage onNavigate={onNavigate} />;
+  if (active === "Activity")
+    return <ActivityPage onNavigate={onNavigate} />;
+  if (active === "Insights")
+    return <SalesAnalyticsPage onNavigate={onNavigate} />;
+
+  // My Business group
+  if (active === "Business Profile")
+    return <BusinessProfilePage onNavigate={onNavigate} />;
+  if (active === "Products & Catalog")
+    return <ProductsCatalogPage onNavigate={onNavigate} />;
+  if (active === "Inventory")
+    return <InventoryPage onNavigate={onNavigate} />;
+  if (active === "Pricing & Wholesale")
+    return <ComingSoonPage title="Pricing & Wholesale" section="Wholesale Pricing" onNavigate={onNavigate} />;
+  if (active === "Storefront")
+    return <ComingSoonPage title="Storefront" section="Storefront Preview" onNavigate={onNavigate} />;
+
+  // Sales & Customers group
+  if (active === "Orders")
+    return <SellerOrdersPage onNavigate={onNavigate} />;
+  if (active === "RFQs")
+    return <ComingSoonPage title="RFQs" section="Request for Quotations" onNavigate={onNavigate} />;
+  if (active === "Customers" || active === "Sales & Customers")
+    return <SalesCustomersPage onNavigate={onNavigate} />;
+  if (active === "Messages")
+    return <ComingSoonPage title="Messages" section="Buyer Conversations" onNavigate={onNavigate} />;
+  if (active === "Reviews")
+    return <ComingSoonPage title="Reviews" section="Product Reviews" onNavigate={onNavigate} />;
+
+  // Trade & Fulfillment group
+  if (active === "Collection Requests" || active === "Wholesale Orders")
+    return <ComingSoonPage title="Wholesale Orders" section="Wholesale Fulfillment" onNavigate={onNavigate} />;
+  if (active === "Quality Inspection")
+    return <ComingSoonPage title="Quality Inspection" section="Inspection Reports" onNavigate={onNavigate} />;
+  if (active === "Shipping Tracking" || active === "Shipping & Delivery")
+    return <ComingSoonPage title="Shipping & Tracking" section="Shipment Tracking" onNavigate={onNavigate} />;
+  if (active === "Export Documents" || active === "Trade Documents")
+    return <ComingSoonPage title="Trade Documents" section="Export Documentation" onNavigate={onNavigate} />;
+  if (active === "Returns & Disputes")
+    return <ComingSoonPage title="Returns & Disputes" section="Returns Management" onNavigate={onNavigate} />;
+
+  // Finance & Growth group
+  if (active === "Finance & Growth" || active === "Earnings & Payments")
+    return <FinanceGrowthPage onNavigate={onNavigate} />;
+  if (active === "Payout History")
+    return <FinanceGrowthPage onNavigate={onNavigate} />;
+  if (active === "Sales Analytics")
+    return <SalesAnalyticsPage onNavigate={onNavigate} />;
+  if (active === "Marketing")
+    return <ComingSoonPage title="Marketing" section="Marketing & Promotions" onNavigate={onNavigate} />;
+
+  // Account & Support group
+  if (active === "Account Overview")
+    return <AccountOverviewPage onNavigate={onNavigate} />;
+  if (active === "Verification")
+    return <VerificationPage onNavigate={onNavigate} />;
+  if (active === "Team Management")
+    return <ComingSoonPage title="Team Management" section="Team & Permissions" onNavigate={onNavigate} />;
+  if (active === "Account Settings" || active === "Settings")
+    return <AccountOverviewPage onNavigate={onNavigate} />;
+  if (active === "Security")
+    return <AccountOverviewPage onNavigate={onNavigate} />;
+  if (active === "Help & Support")
+    return <HelpSupportPage onNavigate={onNavigate} />;
+
+  // Fallback
+  return <SellerOverviewPage onNavigate={onNavigate} />;
+}
+
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <section
@@ -315,7 +603,7 @@ function Card({ children, className }: { children: React.ReactNode; className?: 
         "rounded-2xl border bg-white p-5 shadow-[0_2px_10px_rgba(38,38,38,0.025)] sm:p-6",
         className,
       )}
-      style={{ borderColor: palette.border }}
+      style={{ borderColor: "#E8E2D9" }}
     >
       {children}
     </section>

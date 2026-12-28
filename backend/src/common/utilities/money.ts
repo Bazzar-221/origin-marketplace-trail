@@ -41,6 +41,29 @@ export function fromMinorUnits(minorUnits: bigint, currency: string): Decimal {
   return new Decimal(minorUnits.toString()).dividedBy(new Decimal(10).pow(exp));
 }
 
+/** Convert between the catalog USD and transaction ETB minor units without floats. */
+export function convertMinorUnits(
+  minorUnits: bigint,
+  sourceCurrency: string,
+  targetCurrency: string,
+  exchangeRate: string | number,
+): bigint {
+  const source = sourceCurrency.toUpperCase();
+  const target = targetCurrency.toUpperCase();
+  const sourceExponent = CURRENCY_MINOR_UNITS[source];
+  const targetExponent = CURRENCY_MINOR_UNITS[target];
+  if (sourceExponent === undefined || targetExponent === undefined) throw new Error('Unsupported currency conversion.');
+  const rate = new Decimal(String(exchangeRate));
+  if (!rate.isFinite() || rate.lte(0)) throw new Error('Exchange rate must be a positive finite decimal.');
+  if (source !== target && !((source === 'USD' && target === 'ETB') || (source === 'ETB' && target === 'USD'))) {
+    throw new Error(`Unsupported currency conversion: ${source} to ${target}.`);
+  }
+  let amount = new Decimal(minorUnits.toString()).div(new Decimal(10).pow(sourceExponent));
+  if (source === 'USD' && target === 'ETB') amount = amount.mul(rate);
+  if (source === 'ETB' && target === 'USD') amount = amount.div(rate);
+  return BigInt(amount.mul(new Decimal(10).pow(targetExponent)).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0));
+}
+
 /**
  * Format minor units as a human-readable string (e.g. "12.50").
  */

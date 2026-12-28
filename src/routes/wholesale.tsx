@@ -28,7 +28,6 @@ import {
 import { categories, makers, originOptions, products } from "@/data/catalog";
 import type { CategoryId, MerchantType } from "@/data/catalog";
 import { filterWholesaleProducts, type WholesaleCatalogFilters } from "@/lib/wholesale-catalog";
-import { formatPrice } from "@/lib/currency";
 import { pageMeta } from "@/lib/seo";
 import { useShop } from "@/lib/shop-context";
 import { cn } from "@/lib/utils";
@@ -206,7 +205,7 @@ function wholesaleImgUrl() {
 }
 
 function Wholesale() {
-  const { currency, wishlist, toggleWishlist } = useShop();
+  const { formatPrice, wishlist, toggleWishlist } = useShop();
   const [filters, setFilters] = useState<WholesaleCatalogFilters>({});
   const [queryDraft, setQueryDraft] = useState("");
   const [tab, setTab] = useState<"all" | "bulk" | "samples" | "new" | "top" | "popular">("all");
@@ -838,7 +837,7 @@ function Wholesale() {
                         {product.rating.toFixed(1)} ★
                       </p>
                       <p className="mt-1.5 text-base font-bold">
-                        {formatPrice(product.priceUsd, currency)} / piece
+                        {formatPrice(product.priceUsd)} / piece
                       </p>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">
                         MOQ: {product.minimumOrderQuantity ?? "Not listed"} ·{" "}
@@ -990,10 +989,10 @@ function Wholesale() {
               {actionKind === "bulk" && (
                 <p className="rounded-md bg-muted p-3 text-sm">
                   Estimated catalog subtotal at the displayed demo price:{" "}
-                  <strong>{formatPrice(actionProduct.priceUsd * actionQuantity, currency)}</strong>
+                  <strong>{formatPrice(actionProduct.priceUsd * actionQuantity)}</strong>
                   <span>
                     {" "}
-                    ({formatPrice(actionProduct.priceUsd, currency)} × {actionQuantity}).
+                    ({formatPrice(actionProduct.priceUsd)} × {actionQuantity}).
                   </span>
                   This estimate uses the public catalog price, not a wholesale quote or checkout
                   total.
@@ -1079,7 +1078,7 @@ function Wholesale() {
                     >
                       <span>{product.name}</span>
                       <span className="shrink-0 font-semibold">
-                        {formatPrice(product.priceUsd, currency)}
+                        {formatPrice(product.priceUsd)}
                       </span>
                     </Link>
                   </li>

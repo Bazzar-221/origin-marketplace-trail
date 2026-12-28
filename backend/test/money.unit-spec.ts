@@ -8,6 +8,7 @@ import {
   calculateCommission,
   calculateSupplierEarnings,
   formatMinorUnits,
+  convertMinorUnits,
 } from '../src/common/utilities/money';
 
 describe('Money utilities', () => {
@@ -28,6 +29,14 @@ describe('Money utilities', () => {
       expect(toMinorUnits('500.00', 'ETB')).toBe(50000n);
     });
 
+    it.each([
+      ['100', 10000n],
+      ['500', 50000n],
+      ['1000', 100000n],
+    ])('converts %s ETB to integer cents', (amount, expected) => {
+      expect(toMinorUnits(amount, 'ETB')).toBe(expected);
+    });
+
     it('throws for unsupported currency', () => {
       expect(() => toMinorUnits('10', 'XYZ')).toThrow('Unsupported currency');
     });
@@ -44,6 +53,21 @@ describe('Money utilities', () => {
       const minor = toMinorUnits(original, 'USD');
       const back = fromMinorUnits(minor, 'USD');
       expect(back.toFixed(2)).toBe(original);
+    });
+  });
+
+  describe('convertMinorUnits', () => {
+    it('converts USD cents to rounded ETB cents using a decimal rate', () => {
+      expect(convertMinorUnits(2000n, 'USD', 'ETB', '161.3669')).toBe(322734n);
+    });
+
+    it('converts the rounded ETB amount to the exact Chapa integer minor units', () => {
+      expect(convertMinorUnits(300500n, 'USD', 'ETB', '1')).toBe(300500n);
+    });
+
+    it('rejects invalid rates and unsupported currency pairs', () => {
+      expect(() => convertMinorUnits(100n, 'USD', 'ETB', '0')).toThrow('positive finite decimal');
+      expect(() => convertMinorUnits(100n, 'USD', 'GBP', '2')).toThrow('Unsupported currency conversion');
     });
   });
 

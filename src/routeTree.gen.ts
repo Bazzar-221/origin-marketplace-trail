@@ -12,27 +12,41 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ArtisansRouteImport } from './routes/artisans'
 import { Route as BrandsRouteImport } from './routes/brands'
 import { Route as CartRouteImport } from './routes/cart'
+import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as MakerStoriesRouteImport } from './routes/maker-stories'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as QrScanRouteImport } from './routes/qr-scan'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SellRouteImport } from './routes/sell'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as VerifyOriginRouteImport } from './routes/verify-origin'
 import { Route as WholesaleRouteImport } from './routes/wholesale'
 import { Route as WishlistRouteImport } from './routes/wishlist'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminBootstrapRouteImport } from './routes/admin.bootstrap'
+import { Route as AdminInviteRouteImport } from './routes/admin.invite'
+import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as ArtisansSlugRouteImport } from './routes/artisans.$slug'
+import { Route as BrandsSlugRouteImport } from './routes/brands.$slug'
+import { Route as CheckoutPaymentReturnRouteImport } from './routes/checkout.payment-return'
 import { Route as DashboardBuyerRouteImport } from './routes/dashboard.buyer'
 import { Route as DashboardSellerRouteImport } from './routes/dashboard.seller'
 import { Route as DashboardWholesaleRouteImport } from './routes/dashboard.wholesale'
+import { Route as OrdersOrderIdRouteImport } from './routes/orders.$orderId'
+import { Route as ProductsIndexRouteImport } from './routes/products.index'
 import { Route as ProductsProductIdRouteImport } from './routes/products.$productId'
 import { Route as RegisterBuyerRouteImport } from './routes/register.buyer'
 import { Route as RegisterSellerRouteImport } from './routes/register.seller'
 import { Route as RegisterWholesaleRouteImport } from './routes/register.wholesale'
 import { Route as SellerOnboardingRouteImport } from './routes/seller.onboarding'
+import { Route as SellersSlugRouteImport } from './routes/sellers.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -49,6 +63,11 @@ const AccountRoute = AccountRouteImport.update({
   path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArtisansRoute = ArtisansRouteImport.update({
   id: '/artisans',
   path: '/artisans',
@@ -62,6 +81,11 @@ const BrandsRoute = BrandsRouteImport.update({
 const CartRoute = CartRouteImport.update({
   id: '/cart',
   path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelpRoute = HelpRouteImport.update({
@@ -94,9 +118,19 @@ const QrScanRoute = QrScanRouteImport.update({
   path: '/qr-scan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SellRoute = SellRouteImport.update({
   id: '/sell',
   path: '/sell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyOriginRoute = VerifyOriginRouteImport.update({
@@ -114,6 +148,41 @@ const WishlistRoute = WishlistRouteImport.update({
   path: '/wishlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBootstrapRoute = AdminBootstrapRouteImport.update({
+  id: '/bootstrap',
+  path: '/bootstrap',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminInviteRoute = AdminInviteRouteImport.update({
+  id: '/invite',
+  path: '/invite',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AdminRoute,
+} as any)
+const ArtisansSlugRoute = ArtisansSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ArtisansRoute,
+} as any)
+const BrandsSlugRoute = BrandsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => BrandsRoute,
+} as any)
+const CheckoutPaymentReturnRoute = CheckoutPaymentReturnRouteImport.update({
+  id: '/payment-return',
+  path: '/payment-return',
+  getParentRoute: () => CheckoutRoute,
+} as any)
 const DashboardBuyerRoute = DashboardBuyerRouteImport.update({
   id: '/dashboard/buyer',
   path: '/dashboard/buyer',
@@ -127,6 +196,16 @@ const DashboardSellerRoute = DashboardSellerRouteImport.update({
 const DashboardWholesaleRoute = DashboardWholesaleRouteImport.update({
   id: '/dashboard/wholesale',
   path: '/dashboard/wholesale',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersOrderIdRoute = OrdersOrderIdRouteImport.update({
+  id: '/$orderId',
+  path: '/$orderId',
+  getParentRoute: () => OrdersRoute,
+} as any)
+const ProductsIndexRoute = ProductsIndexRouteImport.update({
+  id: '/products/',
+  path: '/products/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductsProductIdRoute = ProductsProductIdRouteImport.update({
@@ -154,85 +233,131 @@ const SellerOnboardingRoute = SellerOnboardingRouteImport.update({
   path: '/seller/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SellersSlugRoute = SellersSlugRouteImport.update({
+  id: '/sellers/$slug',
+  path: '/sellers/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
-  '/artisans': typeof ArtisansRoute
-  '/brands': typeof BrandsRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/artisans': typeof ArtisansRouteWithChildren
+  '/brands': typeof BrandsRouteWithChildren
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRouteWithChildren
   '/help': typeof HelpRoute
   '/join': typeof JoinRoute
   '/maker-stories': typeof MakerStoriesRoute
   '/marketplace': typeof MarketplaceRoute
-  '/orders': typeof OrdersRoute
+  '/orders': typeof OrdersRouteWithChildren
   '/qr-scan': typeof QrScanRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sell': typeof SellRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/verify-origin': typeof VerifyOriginRoute
   '/wholesale': typeof WholesaleRoute
   '/wishlist': typeof WishlistRoute
+  '/admin/bootstrap': typeof AdminBootstrapRoute
+  '/admin/invite': typeof AdminInviteRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/artisans/$slug': typeof ArtisansSlugRoute
+  '/brands/$slug': typeof BrandsSlugRoute
+  '/checkout/payment-return': typeof CheckoutPaymentReturnRoute
   '/dashboard/buyer': typeof DashboardBuyerRoute
   '/dashboard/seller': typeof DashboardSellerRoute
   '/dashboard/wholesale': typeof DashboardWholesaleRoute
+  '/orders/$orderId': typeof OrdersOrderIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/register/buyer': typeof RegisterBuyerRoute
   '/register/seller': typeof RegisterSellerRoute
   '/register/wholesale': typeof RegisterWholesaleRoute
   '/seller/onboarding': typeof SellerOnboardingRoute
+  '/sellers/$slug': typeof SellersSlugRoute
+  '/admin/': typeof AdminIndexRoute
+  '/products/': typeof ProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
-  '/artisans': typeof ArtisansRoute
-  '/brands': typeof BrandsRoute
+  '/artisans': typeof ArtisansRouteWithChildren
+  '/brands': typeof BrandsRouteWithChildren
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRouteWithChildren
   '/help': typeof HelpRoute
   '/join': typeof JoinRoute
   '/maker-stories': typeof MakerStoriesRoute
   '/marketplace': typeof MarketplaceRoute
-  '/orders': typeof OrdersRoute
+  '/orders': typeof OrdersRouteWithChildren
   '/qr-scan': typeof QrScanRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sell': typeof SellRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/verify-origin': typeof VerifyOriginRoute
   '/wholesale': typeof WholesaleRoute
   '/wishlist': typeof WishlistRoute
+  '/admin/bootstrap': typeof AdminBootstrapRoute
+  '/admin/invite': typeof AdminInviteRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/artisans/$slug': typeof ArtisansSlugRoute
+  '/brands/$slug': typeof BrandsSlugRoute
+  '/checkout/payment-return': typeof CheckoutPaymentReturnRoute
   '/dashboard/buyer': typeof DashboardBuyerRoute
   '/dashboard/seller': typeof DashboardSellerRoute
   '/dashboard/wholesale': typeof DashboardWholesaleRoute
+  '/orders/$orderId': typeof OrdersOrderIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/register/buyer': typeof RegisterBuyerRoute
   '/register/seller': typeof RegisterSellerRoute
   '/register/wholesale': typeof RegisterWholesaleRoute
   '/seller/onboarding': typeof SellerOnboardingRoute
+  '/sellers/$slug': typeof SellersSlugRoute
+  '/admin': typeof AdminIndexRoute
+  '/products': typeof ProductsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
-  '/artisans': typeof ArtisansRoute
-  '/brands': typeof BrandsRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/artisans': typeof ArtisansRouteWithChildren
+  '/brands': typeof BrandsRouteWithChildren
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRouteWithChildren
   '/help': typeof HelpRoute
   '/join': typeof JoinRoute
   '/maker-stories': typeof MakerStoriesRoute
   '/marketplace': typeof MarketplaceRoute
-  '/orders': typeof OrdersRoute
+  '/orders': typeof OrdersRouteWithChildren
   '/qr-scan': typeof QrScanRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sell': typeof SellRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/verify-origin': typeof VerifyOriginRoute
   '/wholesale': typeof WholesaleRoute
   '/wishlist': typeof WishlistRoute
+  '/admin/bootstrap': typeof AdminBootstrapRoute
+  '/admin/invite': typeof AdminInviteRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/artisans/$slug': typeof ArtisansSlugRoute
+  '/brands/$slug': typeof BrandsSlugRoute
+  '/checkout/payment-return': typeof CheckoutPaymentReturnRoute
   '/dashboard/buyer': typeof DashboardBuyerRoute
   '/dashboard/seller': typeof DashboardSellerRoute
   '/dashboard/wholesale': typeof DashboardWholesaleRoute
+  '/orders/$orderId': typeof OrdersOrderIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/register/buyer': typeof RegisterBuyerRoute
   '/register/seller': typeof RegisterSellerRoute
   '/register/wholesale': typeof RegisterWholesaleRoute
   '/seller/onboarding': typeof SellerOnboardingRoute
+  '/sellers/$slug': typeof SellersSlugRoute
+  '/admin/': typeof AdminIndexRoute
+  '/products/': typeof ProductsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -240,27 +365,41 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/account'
+    | '/admin'
     | '/artisans'
     | '/brands'
     | '/cart'
+    | '/checkout'
     | '/help'
     | '/join'
     | '/maker-stories'
     | '/marketplace'
     | '/orders'
     | '/qr-scan'
+    | '/reset-password'
     | '/sell'
+    | '/verify-email'
     | '/verify-origin'
     | '/wholesale'
     | '/wishlist'
+    | '/admin/bootstrap'
+    | '/admin/invite'
+    | '/admin/login'
+    | '/artisans/$slug'
+    | '/brands/$slug'
+    | '/checkout/payment-return'
     | '/dashboard/buyer'
     | '/dashboard/seller'
     | '/dashboard/wholesale'
+    | '/orders/$orderId'
     | '/products/$productId'
     | '/register/buyer'
     | '/register/seller'
     | '/register/wholesale'
     | '/seller/onboarding'
+    | '/sellers/$slug'
+    | '/admin/'
+    | '/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -269,66 +408,97 @@ export interface FileRouteTypes {
     | '/artisans'
     | '/brands'
     | '/cart'
+    | '/checkout'
     | '/help'
     | '/join'
     | '/maker-stories'
     | '/marketplace'
     | '/orders'
     | '/qr-scan'
+    | '/reset-password'
     | '/sell'
+    | '/verify-email'
     | '/verify-origin'
     | '/wholesale'
     | '/wishlist'
+    | '/admin/bootstrap'
+    | '/admin/invite'
+    | '/admin/login'
+    | '/artisans/$slug'
+    | '/brands/$slug'
+    | '/checkout/payment-return'
     | '/dashboard/buyer'
     | '/dashboard/seller'
     | '/dashboard/wholesale'
+    | '/orders/$orderId'
     | '/products/$productId'
     | '/register/buyer'
     | '/register/seller'
     | '/register/wholesale'
     | '/seller/onboarding'
+    | '/sellers/$slug'
+    | '/admin'
+    | '/products'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/account'
+    | '/admin'
     | '/artisans'
     | '/brands'
     | '/cart'
+    | '/checkout'
     | '/help'
     | '/join'
     | '/maker-stories'
     | '/marketplace'
     | '/orders'
     | '/qr-scan'
+    | '/reset-password'
     | '/sell'
+    | '/verify-email'
     | '/verify-origin'
     | '/wholesale'
     | '/wishlist'
+    | '/admin/bootstrap'
+    | '/admin/invite'
+    | '/admin/login'
+    | '/artisans/$slug'
+    | '/brands/$slug'
+    | '/checkout/payment-return'
     | '/dashboard/buyer'
     | '/dashboard/seller'
     | '/dashboard/wholesale'
+    | '/orders/$orderId'
     | '/products/$productId'
     | '/register/buyer'
     | '/register/seller'
     | '/register/wholesale'
     | '/seller/onboarding'
+    | '/sellers/$slug'
+    | '/admin/'
+    | '/products/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
-  ArtisansRoute: typeof ArtisansRoute
-  BrandsRoute: typeof BrandsRoute
+  AdminRoute: typeof AdminRouteWithChildren
+  ArtisansRoute: typeof ArtisansRouteWithChildren
+  BrandsRoute: typeof BrandsRouteWithChildren
   CartRoute: typeof CartRoute
+  CheckoutRoute: typeof CheckoutRouteWithChildren
   HelpRoute: typeof HelpRoute
   JoinRoute: typeof JoinRoute
   MakerStoriesRoute: typeof MakerStoriesRoute
   MarketplaceRoute: typeof MarketplaceRoute
-  OrdersRoute: typeof OrdersRoute
+  OrdersRoute: typeof OrdersRouteWithChildren
   QrScanRoute: typeof QrScanRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SellRoute: typeof SellRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
   VerifyOriginRoute: typeof VerifyOriginRoute
   WholesaleRoute: typeof WholesaleRoute
   WishlistRoute: typeof WishlistRoute
@@ -340,6 +510,8 @@ export interface RootRouteChildren {
   RegisterSellerRoute: typeof RegisterSellerRoute
   RegisterWholesaleRoute: typeof RegisterWholesaleRoute
   SellerOnboardingRoute: typeof SellerOnboardingRoute
+  SellersSlugRoute: typeof SellersSlugRoute
+  ProductsIndexRoute: typeof ProductsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -365,6 +537,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/artisans': {
       id: '/artisans'
       path: '/artisans'
@@ -384,6 +563,13 @@ declare module '@tanstack/react-router' {
       path: '/cart'
       fullPath: '/cart'
       preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/help': {
@@ -428,11 +614,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QrScanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sell': {
       id: '/sell'
       path: '/sell'
       fullPath: '/sell'
       preLoaderRoute: typeof SellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-origin': {
@@ -456,6 +656,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WishlistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/bootstrap': {
+      id: '/admin/bootstrap'
+      path: '/bootstrap'
+      fullPath: '/admin/bootstrap'
+      preLoaderRoute: typeof AdminBootstrapRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/invite': {
+      id: '/admin/invite'
+      path: '/invite'
+      fullPath: '/admin/invite'
+      preLoaderRoute: typeof AdminInviteRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/artisans/$slug': {
+      id: '/artisans/$slug'
+      path: '/$slug'
+      fullPath: '/artisans/$slug'
+      preLoaderRoute: typeof ArtisansSlugRouteImport
+      parentRoute: typeof ArtisansRoute
+    }
+    '/brands/$slug': {
+      id: '/brands/$slug'
+      path: '/$slug'
+      fullPath: '/brands/$slug'
+      preLoaderRoute: typeof BrandsSlugRouteImport
+      parentRoute: typeof BrandsRoute
+    }
+    '/checkout/payment-return': {
+      id: '/checkout/payment-return'
+      path: '/payment-return'
+      fullPath: '/checkout/payment-return'
+      preLoaderRoute: typeof CheckoutPaymentReturnRouteImport
+      parentRoute: typeof CheckoutRoute
+    }
     '/dashboard/buyer': {
       id: '/dashboard/buyer'
       path: '/dashboard/buyer'
@@ -475,6 +724,20 @@ declare module '@tanstack/react-router' {
       path: '/dashboard/wholesale'
       fullPath: '/dashboard/wholesale'
       preLoaderRoute: typeof DashboardWholesaleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders/$orderId': {
+      id: '/orders/$orderId'
+      path: '/$orderId'
+      fullPath: '/orders/$orderId'
+      preLoaderRoute: typeof OrdersOrderIdRouteImport
+      parentRoute: typeof OrdersRoute
+    }
+    '/products/': {
+      id: '/products/'
+      path: '/products'
+      fullPath: '/products/'
+      preLoaderRoute: typeof ProductsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/products/$productId': {
@@ -512,23 +775,96 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SellerOnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sellers/$slug': {
+      id: '/sellers/$slug'
+      path: '/sellers/$slug'
+      fullPath: '/sellers/$slug'
+      preLoaderRoute: typeof SellersSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
+
+interface AdminRouteChildren {
+  AdminBootstrapRoute: typeof AdminBootstrapRoute
+  AdminInviteRoute: typeof AdminInviteRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminBootstrapRoute: AdminBootstrapRoute,
+  AdminInviteRoute: AdminInviteRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface ArtisansRouteChildren {
+  ArtisansSlugRoute: typeof ArtisansSlugRoute
+}
+
+const ArtisansRouteChildren: ArtisansRouteChildren = {
+  ArtisansSlugRoute: ArtisansSlugRoute,
+}
+
+const ArtisansRouteWithChildren = ArtisansRoute._addFileChildren(
+  ArtisansRouteChildren,
+)
+
+interface BrandsRouteChildren {
+  BrandsSlugRoute: typeof BrandsSlugRoute
+}
+
+const BrandsRouteChildren: BrandsRouteChildren = {
+  BrandsSlugRoute: BrandsSlugRoute,
+}
+
+const BrandsRouteWithChildren =
+  BrandsRoute._addFileChildren(BrandsRouteChildren)
+
+interface CheckoutRouteChildren {
+  CheckoutPaymentReturnRoute: typeof CheckoutPaymentReturnRoute
+}
+
+const CheckoutRouteChildren: CheckoutRouteChildren = {
+  CheckoutPaymentReturnRoute: CheckoutPaymentReturnRoute,
+}
+
+const CheckoutRouteWithChildren = CheckoutRoute._addFileChildren(
+  CheckoutRouteChildren,
+)
+
+interface OrdersRouteChildren {
+  OrdersOrderIdRoute: typeof OrdersOrderIdRoute
+}
+
+const OrdersRouteChildren: OrdersRouteChildren = {
+  OrdersOrderIdRoute: OrdersOrderIdRoute,
+}
+
+const OrdersRouteWithChildren =
+  OrdersRoute._addFileChildren(OrdersRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
-  ArtisansRoute: ArtisansRoute,
-  BrandsRoute: BrandsRoute,
+  AdminRoute: AdminRouteWithChildren,
+  ArtisansRoute: ArtisansRouteWithChildren,
+  BrandsRoute: BrandsRouteWithChildren,
   CartRoute: CartRoute,
+  CheckoutRoute: CheckoutRouteWithChildren,
   HelpRoute: HelpRoute,
   JoinRoute: JoinRoute,
   MakerStoriesRoute: MakerStoriesRoute,
   MarketplaceRoute: MarketplaceRoute,
-  OrdersRoute: OrdersRoute,
+  OrdersRoute: OrdersRouteWithChildren,
   QrScanRoute: QrScanRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SellRoute: SellRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
   VerifyOriginRoute: VerifyOriginRoute,
   WholesaleRoute: WholesaleRoute,
   WishlistRoute: WishlistRoute,
@@ -540,6 +876,8 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterSellerRoute: RegisterSellerRoute,
   RegisterWholesaleRoute: RegisterWholesaleRoute,
   SellerOnboardingRoute: SellerOnboardingRoute,
+  SellersSlugRoute: SellersSlugRoute,
+  ProductsIndexRoute: ProductsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

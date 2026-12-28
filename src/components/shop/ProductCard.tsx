@@ -2,14 +2,12 @@ import { BadgeCheck, Heart, Plane, Star } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
-import { VerifiedBadge } from "@/components/shop/VerifiedBadge";
 import {
   ShoppingActionContent,
   shoppingActionClass,
 } from "@/components/shop/ShoppingActionContent";
 import { Button } from "@/components/ui/button";
 import type { CategoryId, Product } from "@/data/catalog";
-import { formatPrice } from "@/lib/currency";
 import { useShop } from "@/lib/shop-context";
 import { cn } from "@/lib/utils";
 
@@ -117,7 +115,7 @@ function ProductListingCard({
   layout?: "grid" | "list" | undefined;
   showTrustSignals?: boolean | undefined;
 }) {
-  const { currency, addToCart, wishlist, toggleWishlist } = useShop();
+  const { formatPrice, addToCart, wishlist, toggleWishlist } = useShop();
   const wished = wishlist.includes(product.id);
   const list = layout === "list";
 
@@ -149,8 +147,8 @@ function ProductListingCard({
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         </Link>
-        {showTrustSignals && (
-          <VerifiedBadge label={product.badge} className="absolute top-2 left-2" />
+        {showTrustSignals && product.verifiedSeller && (
+          <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-[10px] font-semibold text-emerald-800"><BadgeCheck className="size-3.5" />Verified Seller</span>
         )}
         <button
           type="button"
@@ -178,21 +176,17 @@ function ProductListingCard({
             {product.name}
           </Link>
         </h3>
-        <p className="mt-1 flex items-center gap-1 text-[13px] text-muted-foreground">
-          {showTrustSignals && (
-            <BadgeCheck className="size-3.5 shrink-0 text-primary" aria-label="Verified merchant" />
-          )}
-          <span className="truncate">by {product.merchant}</span>
-        </p>
-        {showTrustSignals && (
+        {product.brandSlug && product.brandName && <p className="mt-1 truncate text-xs text-muted-foreground">Brand: <Link to="/brands/$slug" params={{ slug: product.brandSlug }} search={{ brand: undefined }} className="font-medium hover:underline">{product.brandName}</Link></p>}
+        <p className="mt-1 truncate text-[13px] text-muted-foreground">Sold by: {product.sellerSlug && product.sellerName ? <Link to="/sellers/$slug" params={{ slug: product.sellerSlug }} className="font-medium hover:underline">{product.sellerName}</Link> : <span>Seller details unavailable</span>}</p>
+        {showTrustSignals && product.liveReviewCount !== undefined && (
           <p className="mt-1 flex items-center gap-1 text-[13px]">
             <Star className="size-3.5 fill-gold text-gold" aria-hidden="true" />
             <span className="font-medium">{product.rating.toFixed(1)}</span>
-            <span className="text-muted-foreground">({formatReviews(product.reviews)})</span>
+            <span className="text-muted-foreground">({formatReviews(product.liveReviewCount)})</span>
           </p>
         )}
         <p className="mt-1 text-xs text-muted-foreground">Origin: {product.origin}</p>
-        <p className="mt-1.5 text-base font-bold">{formatPrice(product.priceUsd, currency)}</p>
+        <p className="mt-1.5 text-base font-bold">{formatPrice(product.priceUsd)}</p>
         {showTrustSignals && (
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <Plane className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
@@ -203,8 +197,9 @@ function ProductListingCard({
           variant="gold"
           className={cn(shoppingActionClass, "mt-3", list ? "w-full sm:w-44" : "w-full")}
           onClick={() => {
-            addToCart(product.id);
-            toast.success(`${product.name} added to cart`);
+            void addToCart(product.id)
+              .then(() => toast.success(`${product.name} added to cart`))
+              .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Could not add item to cart."));
           }}
         >
           <ShoppingActionContent>Add to Cart</ShoppingActionContent>

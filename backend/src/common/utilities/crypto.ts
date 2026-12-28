@@ -12,7 +12,7 @@ export function verifyHmacSha256(
   const actual = createHmac('sha256', secret)
     .update(typeof payload === 'string' ? Buffer.from(payload, 'utf8') : payload)
     .digest('hex');
-  if (actual.length !== expectedHex.length) return false;
+  if (!/^[a-f0-9]{64}$/i.test(expectedHex)) return false;
   return timingSafeEqual(Buffer.from(actual, 'hex'), Buffer.from(expectedHex, 'hex'));
 }
 

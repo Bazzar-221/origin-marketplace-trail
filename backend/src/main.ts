@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { AppConfig } from './config/configuration';
+import { corsAllowedHeaders, corsMethods, corsOriginCallback, parseCorsOrigins } from './config/cors';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -18,7 +19,7 @@ async function bootstrap() {
   const config = app.get(ConfigService<AppConfig>);
   const port = config.get('port', { infer: true }) ?? 3001;
   const apiPrefix = config.get('apiPrefix', { infer: true }) ?? 'api/v1';
-  const origins = config.get('corsOrigins', { infer: true }) ?? ['http://localhost:5173'];
+  const origins = parseCorsOrigins(process.env.CORS_ORIGINS ?? (config.get('corsOrigins', { infer: true }) ?? []).join(','));
   const nodeEnv = config.get('nodeEnv', { infer: true });
 
   // --- Security middleware ---
@@ -29,10 +30,14 @@ async function bootstrap() {
 
   // --- CORS ---
   app.enableCors({
-    origin: origins,
+    origin: corsOriginCallback(origins),
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Correlation-ID', 'Idempotency-Key'],
+    methods: corsMethods,
+    allowedHeaders: corsAllowedHeaders,
+    exposedHeaders: ['X-Correlation-ID'],
+    optionsSuccessStatus: 204,
+    preflightContinue: false,
+    maxAge: 600,
   });
 
   // --- Global prefix ---

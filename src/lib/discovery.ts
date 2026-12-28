@@ -29,24 +29,23 @@ export function getCatalogBrands(): CatalogBrand[] {
   ];
 
   return names
-    .map((name) => {
+    .flatMap((name): CatalogBrand[] => {
       const brandProducts = products.filter((product) => product.merchant === name);
       const maker = makers.find((item) => item.name.toLowerCase() === name.toLowerCase());
       const latestProduct = [...brandProducts].sort((a, b) => b.addedRank - a.addedRank)[0];
-      if (!latestProduct) return null;
+      if (!latestProduct) return [];
 
-      return {
+      return [{
         slug: slugify(name),
         name,
-        maker,
+        ...(maker ? { maker } : {}),
         products: brandProducts,
         coverImage: maker?.image ?? latestProduct.image,
         origins: [...new Set(brandProducts.map((product) => product.origin))],
         categoryIds: [...new Set(brandProducts.map((product) => product.category))],
         latestProduct,
-      };
+      }];
     })
-    .filter((brand): brand is CatalogBrand => brand !== null)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

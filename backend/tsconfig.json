@@ -9,6 +9,7 @@
     "target": "ES2021",
     "rootDir": "./src",
     "sourceMap": true,
+    "rootDir": "./src",
     "outDir": "./dist",
     "incremental": true,
     "skipLibCheck": true,

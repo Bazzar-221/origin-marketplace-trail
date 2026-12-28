@@ -144,14 +144,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const isDashboard = useRouterState({
-    select: (state) => state.location.pathname.startsWith("/dashboard/"),
+    select: (state) => state.location.pathname.startsWith("/dashboard/") || state.location.pathname.startsWith("/admin"),
   });
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <ShopProvider>
-        <AccountProvider>
+      {/* AccountProvider must be outer so ShopProvider can call useAccount() */}
+      <AccountProvider>
+        <ShopProvider>
           {isDashboard ? (
             <Outlet />
           ) : (
@@ -164,8 +164,8 @@ function RootComponent() {
             </div>
           )}
           <Toaster position="bottom-right" />
-        </AccountProvider>
-      </ShopProvider>
+        </ShopProvider>
+      </AccountProvider>
     </QueryClientProvider>
   );
 }

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, MapPin, Search, X } from "lucide-react";
 import { categories, type CategoryId } from "@/data/catalog";
 import { categoryName, getCatalogBrands, type CatalogBrand } from "@/lib/discovery";
 import { cn } from "@/lib/utils";
-
+import textile from "@/assets/textile.jpg";
 const brands = getCatalogBrands();
 
 function BrandCard({ brand }: { brand: CatalogBrand }) {
@@ -484,8 +484,12 @@ export function BrandsPage({
             ))}
           </div>
         </section>
-
-        <section className="mt-14 flex flex-col gap-5 rounded-2xl bg-[#252321] p-6 text-[#F8F5EF] sm:flex-row sm:items-center sm:justify-between sm:p-9">
+        <section
+          className="mt-14 flex flex-col gap-5 rounded-2xl bg-cover bg-center bg-no-repeat p-6 text-[#F8F5EF] sm:flex-row sm:items-center sm:justify-between sm:p-9"
+          style={{
+            backgroundImage: `url(${textile})`,
+          }}
+        >
           <div>
             <p className="text-xs font-semibold tracking-[0.16em] text-[#D4A548] uppercase">
               For independent businesses
@@ -504,11 +508,6 @@ export function BrandsPage({
             Join ORIGIN <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </section>
-        <p className="mt-5 text-xs leading-5 text-muted-foreground">
-          The brand and product information shown here comes from ORIGIN&apos;s illustrative demo
-          catalog. Separate brand logos, verified profiles, contact details, and company stories are
-          not yet available.
-        </p>
       </main>
     </div>
   );

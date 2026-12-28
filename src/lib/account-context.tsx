@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { apiRequest, apiUpload } from "./api-client";
+
 export type AccountRole = "buyer" | "seller" | "wholesale-buyer";
 export type WholesaleBusinessType =
   | "retailer"
@@ -89,6 +91,7 @@ export interface AccountProfile {
   email: string;
   displayName: string;
   country: string;
+  avatarUrl?: string;
   phone?: string;
   buyerType?: "individual" | "business";
   businessName?: string;
@@ -104,254 +107,360 @@ export interface AccountProfile {
   paymentMethods?: BuyerPaymentMethod[];
   notificationPreferences?: BuyerNotificationPreferences;
   supportRequests?: BuyerSupportRequest[];
+  artisanDetails?: Record<string, unknown>;
   createdAt: string;
+  emailVerified: boolean;
+  sellerVerificationStatus?: string;
+  businessVerificationStatus?: string;
 }
 
-interface StoredAccount extends AccountProfile {
-  passwordSalt: string;
-  passwordHash: string;
-}
-
-interface RegistrationInput extends Omit<AccountProfile, "id" | "createdAt"> {
+interface RegistrationInput extends Omit<AccountProfile, "id" | "createdAt" | "emailVerified" | "sellerVerificationStatus" | "businessVerificationStatus"> {
   password: string;
 }
+
+export type RegistrationResult = {
+  userId: string;
+  verificationRequired: true;
+  verificationEmailSent: boolean;
+};
+
+export type AddressInput = Omit<BuyerAddress, "id">;
 
 interface AccountContextValue {
   account: AccountProfile | null;
   ready: boolean;
-  register: (input: RegistrationInput) => Promise<void>;
-  registerWholesale: (input: WholesaleRegistrationInput) => Promise<void>;
+  register: (input: RegistrationInput) => Promise<RegistrationResult>;
+  registerWholesale: (input: WholesaleRegistrationInput) => Promise<RegistrationResult>;
   signIn: (email: string, password: string) => Promise<AccountProfile>;
-  signOut: () => void;
-  updateProfile: (changes: Partial<AccountProfile>) => void;
+  signOut: () => Promise<void>;
+  updateProfile: (changes: Partial<AccountProfile>) => Promise<void>;
   updateCredentials: (input: {
     currentPassword: string;
     email?: string;
     password?: string;
   }) => Promise<void>;
+  uploadAvatar: (file: File) => Promise<{ avatarUrl: string }>;
+  removeAvatar: () => Promise<{ removed: boolean }>;
+  createAddress: (input: AddressInput) => Promise<BuyerAddress>;
+  updateAddress: (id: string, input: Partial<AddressInput>) => Promise<BuyerAddress>;
+  removeAddress: (id: string) => Promise<void>;
+  requestEmailVerification: (email: string) => Promise<void>;
+  requestMyEmailVerification: () => Promise<"confirmed" | "not-confirmed" | "already-verified">;
+  submitSellerVerification: () => Promise<void>;
+  uploadSellerVerificationDocument: (file: File, documentType: string) => Promise<void>;
+  uploadWholesaleBusinessDocument: (file: File, documentType: string) => Promise<void>;
 }
 
-const ACCOUNTS_KEY = "origin-demo-accounts-v1";
-const SESSION_KEY = "origin-demo-session-v1";
 const AccountContext = createContext<AccountContextValue | null>(null);
 
-function readAccounts(): StoredAccount[] {
-  try {
-    const stored = localStorage.getItem(ACCOUNTS_KEY);
-    const parsed: unknown = stored ? JSON.parse(stored) : [];
-    return Array.isArray(parsed) ? (parsed as StoredAccount[]) : [];
-  } catch {
-    return [];
-  }
+type BackendAddress = {
+  id: string; label: string | null; recipientName: string; street: string; city: string;
+  region: string | null; postalCode: string | null; country: string; phone: string | null; isDefault: boolean;
+};
+type BackendMe = {
+  id: string; email: string; role: string; roles: string[]; status: string; emailVerified: boolean;
+  avatarUrl: string | null; createdAt: string; displayName: string; country: string; phone: string | null;
+  buyerType: "INDIVIDUAL" | "BUSINESS" | null; businessName: string | null; businessType: string | null;
+  sellerProfile: Record<string, unknown> | null; businessProfile: Record<string, unknown> | null;
+  addresses: BackendAddress[]; preferences?: Record<string, unknown>;
+};
+type AuthTokens = { accessToken: string; refreshToken: string };
+
+function fromBackend(user: BackendMe): AccountProfile {
+  const role: AccountRole = user.roles.includes("SELLER")
+    ? "seller"
+    : user.businessProfile || user.buyerType === "BUSINESS"
+      ? "wholesale-buyer"
+      : "buyer";
+  const seller = user.sellerProfile ?? {};
+  const preferences = user.preferences ?? {};
+  const businessType: BusinessType | undefined = ({
+    INDIVIDUAL_ARTISAN: "artisan", ARTISAN_COOPERATIVE: "cooperative",
+    MANUFACTURER: "manufacturer", BRAND: "brand", WHOLESALER: "enterprise",
+    AGRICULTURAL_SUPPLIER: "enterprise",
+  } as Record<string, BusinessType>)[user.businessType ?? ""];
+  const sellerCategory: SellerCategory | undefined = ({
+    INDIVIDUAL_ARTISAN: "artisan-creator",
+    ARTISAN_COOPERATIVE: "cooperative-collective",
+    MANUFACTURER: "manufacturer-producer",
+    BRAND: "independent-brand",
+    WHOLESALER: "enterprise-partner",
+    AGRICULTURAL_SUPPLIER: "enterprise-partner",
+  } as Record<string, SellerCategory>)[user.businessType ?? ""];
+  const addresses = user.addresses.map((address) => ({
+    id: address.id,
+    label: address.label ?? "Address",
+    recipient: address.recipientName,
+    street: address.street,
+    city: address.city,
+    region: address.region ?? "",
+    postalCode: address.postalCode ?? "",
+    country: address.country,
+    isDefault: address.isDefault,
+  }));
+  return {
+    id: user.id,
+    role,
+    email: user.email,
+    displayName: user.displayName,
+    country: user.country,
+    ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
+    ...(user.phone ? { phone: user.phone } : {}),
+    ...(user.buyerType ? { buyerType: user.buyerType.toLowerCase() as "individual" | "business" } : {}),
+    ...(user.businessName ? { businessName: user.businessName } : {}),
+    ...(businessType ? { businessType } : {}),
+    ...(sellerCategory ? { sellerCategory } : {}),
+    ...(typeof seller["description"] === "string" ? { storeDescription: seller["description"] } : {}),
+    ...(typeof seller["slug"] === "string" ? { storeUrl: seller["slug"] } : {}),
+    ...(seller["artisanDetails"] && typeof seller["artisanDetails"] === "object" ? { artisanDetails: seller["artisanDetails"] as Record<string, unknown> } : {}),
+    ...(addresses.length ? { addresses } : {}),
+    ...(typeof preferences["notificationPreferences"] === "object" && preferences["notificationPreferences"] !== null
+      ? { notificationPreferences: preferences["notificationPreferences"] as BuyerNotificationPreferences }
+      : {}),
+    ...(Array.isArray(preferences["followedBrands"]) ? { followedBrands: preferences["followedBrands"] as string[] } : {}),
+    createdAt: user.createdAt,
+    emailVerified: user.emailVerified,
+    ...(typeof seller["verificationStatus"] === "string" ? { sellerVerificationStatus: seller["verificationStatus"] } : {}),
+    ...(typeof user.businessProfile?.["verificationStatus"] === "string" ? { businessVerificationStatus: user.businessProfile["verificationStatus"] as string } : {}),
+  };
 }
 
-function encodeBytes(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+function saveTokens(tokens: AuthTokens) {
+  sessionStorage.setItem("access_token", tokens.accessToken);
+  sessionStorage.setItem("refresh_token", tokens.refreshToken);
 }
 
-async function hashPassword(password: string, salt: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, [
-    "deriveBits",
-  ]);
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: encoder.encode(salt), iterations: 120_000, hash: "SHA-256" },
-    key,
-    256,
-  );
-  return encodeBytes(new Uint8Array(bits));
-}
-
-function toProfile({
-  passwordHash: _hash,
-  passwordSalt: _salt,
-  ...profile
-}: StoredAccount): AccountProfile {
-  return profile;
-}
-
-function readStoredSession(): AccountProfile | null {
-  try {
-    const accountId = localStorage.getItem(SESSION_KEY);
-    if (!accountId) return null;
-    const stored = readAccounts().find((candidate) => candidate.id === accountId);
-    return stored ? toProfile(stored) : null;
-  } catch {
-    return null;
-  }
+function clearTokens() {
+  sessionStorage.removeItem("access_token");
+  sessionStorage.removeItem("refresh_token");
 }
 
 export function AccountProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<AccountProfile | null>(null);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    const restoreSession = () => setAccount(readStoredSession());
-    restoreSession();
-    setReady(true);
+  const establishSession = useCallback(async (tokens: AuthTokens) => {
+    saveTokens(tokens);
+    try {
+      const profile = fromBackend(await apiRequest<BackendMe>("/users/me"));
+      setAccount(profile);
+      return profile;
+    } catch (error) {
+      clearTokens();
+      setAccount(null);
+      throw error;
+    }
+  }, []);
 
-    window.addEventListener("storage", restoreSession);
-    return () => window.removeEventListener("storage", restoreSession);
+  useEffect(() => {
+    let mounted = true;
+    const token = sessionStorage.getItem("access_token");
+    if (!token) {
+      setReady(true);
+      return () => { mounted = false; };
+    }
+    apiRequest<BackendMe>("/users/me")
+      .then((user) => { if (mounted) setAccount(fromBackend(user)); })
+      .catch(() => { if (mounted) { clearTokens(); setAccount(null); } })
+      .finally(() => { if (mounted) setReady(true); });
+    return () => { mounted = false; };
   }, []);
 
   const register = useCallback(async (input: RegistrationInput) => {
-    const accounts = readAccounts();
-    if (accounts.some((candidate) => candidate.email.toLowerCase() === input.email.toLowerCase())) {
-      throw new Error("An account with this email already exists. Sign in instead.");
+    let result: RegistrationResult;
+    if (input.role === "seller") {
+      result = await apiRequest<RegistrationResult>("/auth/register/supplier", {
+        method: "POST",
+        body: JSON.stringify({
+          email: input.email, password: input.password, businessName: input.businessName ?? input.displayName,
+          country: input.country, phone: input.phone, businessType: input.businessType ?? "brand",
+        }),
+      });
+    } else {
+      result = await apiRequest<RegistrationResult>("/auth/register/buyer", {
+        method: "POST",
+        body: JSON.stringify({
+          email: input.email, password: input.password, displayName: input.displayName,
+          country: input.country, phone: input.phone, buyerType: input.buyerType ?? "individual",
+        }),
+      });
     }
-
-    const { password, ...profileInput } = input;
-    const passwordSalt = encodeBytes(crypto.getRandomValues(new Uint8Array(16)));
-    const record: StoredAccount = {
-      ...profileInput,
-      email: profileInput.email.trim().toLowerCase(),
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      passwordSalt,
-      passwordHash: await hashPassword(password, passwordSalt),
-    };
-    accounts.push(record);
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-    localStorage.setItem(SESSION_KEY, record.id);
-    setAccount(toProfile(record));
-  }, []);
+    const tokens = await apiRequest<AuthTokens>("/auth/login", {
+      method: "POST", body: JSON.stringify({ email: input.email, password: input.password }),
+    });
+    await establishSession(tokens);
+    return result;
+  }, [establishSession]);
 
   const registerWholesale = useCallback(async (input: WholesaleRegistrationInput) => {
-    const email = input.email.trim().toLowerCase();
-    const accounts = readAccounts();
-    const existing = accounts.find((candidate) => candidate.email.toLowerCase() === email);
-
-    if (existing) {
-      if (existing.role === "seller") {
-        throw new Error(
-          "This email belongs to a seller account. Sign in with a buyer email instead.",
-        );
-      }
-      if ((await hashPassword(input.password, existing.passwordSalt)) !== existing.passwordHash) {
-        throw new Error(
-          "An account already uses this email. Enter its password to add wholesale access.",
-        );
-      }
-
-      const updated: StoredAccount = {
-        ...existing,
-        role: "wholesale-buyer",
-        email,
-        displayName: input.displayName.trim(),
-        businessName: input.businessName.trim(),
-        country: input.country,
-        phone: input.phone,
-        buyerType: "business",
-        wholesaleProfile: input.wholesaleProfile,
-      };
-      localStorage.setItem(
-        ACCOUNTS_KEY,
-        JSON.stringify(
-          accounts.map((candidate) => (candidate.id === existing.id ? updated : candidate)),
-        ),
-      );
-      localStorage.setItem(SESSION_KEY, updated.id);
-      setAccount(toProfile(updated));
-      return;
-    }
-
-    const passwordSalt = encodeBytes(crypto.getRandomValues(new Uint8Array(16)));
-    const record: StoredAccount = {
-      id: crypto.randomUUID(),
-      role: "wholesale-buyer",
-      email,
-      displayName: input.displayName.trim(),
-      businessName: input.businessName.trim(),
-      country: input.country,
-      phone: input.phone,
-      buyerType: "business",
-      wholesaleProfile: input.wholesaleProfile,
-      createdAt: new Date().toISOString(),
-      passwordSalt,
-      passwordHash: await hashPassword(input.password, passwordSalt),
-    };
-    accounts.push(record);
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-    localStorage.setItem(SESSION_KEY, record.id);
-    setAccount(toProfile(record));
-  }, []);
+    const result = await apiRequest<RegistrationResult>("/auth/register/wholesale", {
+      method: "POST",
+      body: JSON.stringify({
+        email: input.email, password: input.password, displayName: input.displayName,
+        businessName: input.businessName, country: input.country, phone: input.phone,
+        ...input.wholesaleProfile,
+      }),
+    });
+    const tokens = await apiRequest<AuthTokens>("/auth/login", {
+      method: "POST", body: JSON.stringify({ email: input.email, password: input.password }),
+    });
+    await establishSession(tokens);
+    return result;
+  }, [establishSession]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const stored = readAccounts().find(
-      (candidate) => candidate.email.toLowerCase() === email.trim().toLowerCase(),
-    );
-    if (!stored || (await hashPassword(password, stored.passwordSalt)) !== stored.passwordHash) {
-      throw new Error("Email or password is incorrect.");
+    const tokens = await apiRequest<AuthTokens>("/auth/login", {
+      method: "POST", body: JSON.stringify({ email, password }),
+    });
+    return establishSession(tokens);
+  }, [establishSession]);
+
+  const signOut = useCallback(async () => {
+    try { await apiRequest("/auth/logout", { method: "POST" }); }
+    finally { clearTokens(); setAccount(null); }
+  }, []);
+
+  const updateProfile = useCallback(async (changes: Partial<AccountProfile>) => {
+    const payload: Record<string, unknown> = {};
+    for (const key of ["displayName", "businessName", "country", "phone", "businessType"] as const) {
+      if (changes[key] !== undefined) payload[key] = changes[key];
     }
-    localStorage.setItem(SESSION_KEY, stored.id);
-    const profile = toProfile(stored);
-    setAccount(profile);
-    return profile;
+    if (changes.storeDescription !== undefined) payload["description"] = changes.storeDescription;
+    if (changes.storeUrl !== undefined) payload["slug"] = changes.storeUrl.trim().toLowerCase();
+    if (changes.notificationPreferences !== undefined) payload["preferences"] = { notificationPreferences: changes.notificationPreferences };
+    if (changes.followedBrands !== undefined) payload["preferences"] = { ...(payload["preferences"] as Record<string, unknown> | undefined), followedBrands: changes.followedBrands };
+    if (changes.artisanDetails !== undefined) payload["artisanDetails"] = changes.artisanDetails;
+    if (Object.keys(payload).length === 0) throw new Error("This account change is not supported by the connected backend yet.");
+    const user = await apiRequest<BackendMe>("/users/me", { method: "PATCH", body: JSON.stringify(payload) });
+    setAccount(fromBackend(user));
   }, []);
 
-  const signOut = useCallback(() => {
-    localStorage.removeItem(SESSION_KEY);
-    setAccount(null);
+  const updateCredentials = useCallback(async ({ currentPassword, email, password }: { currentPassword: string; email?: string; password?: string }) => {
+    const result = await apiRequest<AuthTokens | { emailChanged: boolean }>("/auth/credentials", { method: "PATCH", body: JSON.stringify({ currentPassword, ...(email ? { email } : {}), ...(password ? { password } : {}) }) });
+    if (email) {
+      clearTokens(); setAccount(null);
+      throw new Error("Email updated. Verify the new address, then sign in again.");
+    }
+    if ("accessToken" in result) saveTokens(result);
   }, []);
 
-  const updateProfile = useCallback((changes: Partial<AccountProfile>) => {
+  const uploadAvatar = useCallback(async (file: File): Promise<{ avatarUrl: string }> => {
+    if (!account) throw new Error("Sign in again to update your profile image.");
+
+    const formData = new FormData();
+    formData.append("avatar", file);
+
+    const data = await apiUpload<{ avatarUrl: string }>("/users/me/avatar", formData);
+    const avatarUrl = data.avatarUrl;
+    if (!avatarUrl) throw new Error("Avatar upload succeeded but no URL was returned.");
+
+    setAccount((current) => current ? { ...current, avatarUrl } : current);
+    return { avatarUrl };
+  }, [account]);
+
+  const removeAvatar = useCallback(async (): Promise<{ removed: boolean }> => {
+    if (!account) throw new Error("Sign in again to update your profile image.");
+
+    await apiRequest("/users/me/avatar", { method: "DELETE" });
+
     setAccount((current) => {
       if (!current) return current;
-      const updated = {
-        ...current,
-        ...changes,
-        id: current.id,
-        role: current.role,
-        email: current.email,
-      };
-      const accounts = readAccounts().map((stored) =>
-        stored.id === current.id ? { ...stored, ...updated } : stored,
-      );
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-      return updated;
+      const { avatarUrl: _avatarUrl, ...withoutAvatar } = current;
+      return withoutAvatar;
     });
+    return { removed: true };
+  }, [account]);
+
+  const createAddress = useCallback(async (input: AddressInput) => {
+    const address = await apiRequest<BackendAddress>("/users/me/addresses", { method: "POST", body: JSON.stringify({ ...input, recipientName: input.recipient }) });
+    const mapped: BuyerAddress = { id: address.id, label: address.label ?? "Address", recipient: address.recipientName, street: address.street, city: address.city, region: address.region ?? "", postalCode: address.postalCode ?? "", country: address.country, isDefault: address.isDefault };
+    setAccount((current) => current ? { ...current, addresses: [...(current.addresses ?? []).filter((item) => !address.isDefault || !item.isDefault), mapped] } : current);
+    return mapped;
   }, []);
 
-  const updateCredentials = useCallback(
-    async ({ currentPassword, email, password }: { currentPassword: string; email?: string; password?: string }) => {
-      const current = readStoredSession();
-      if (!current) throw new Error("Sign in again to update your account security.");
-      const accounts = readAccounts();
-      const stored = accounts.find((candidate) => candidate.id === current.id);
-      if (!stored || (await hashPassword(currentPassword, stored.passwordSalt)) !== stored.passwordHash) {
-        throw new Error("Your current password is incorrect.");
-      }
+  const updateAddress = useCallback(async (id: string, input: Partial<AddressInput>) => {
+    const { recipient, ...rest } = input as Partial<AddressInput> & { recipient?: string };
+    const address = await apiRequest<BackendAddress>(`/users/me/addresses/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ ...rest, ...(recipient !== undefined ? { recipientName: recipient } : {}) }) });
+    const mapped: BuyerAddress = { id: address.id, label: address.label ?? "Address", recipient: address.recipientName, street: address.street, city: address.city, region: address.region ?? "", postalCode: address.postalCode ?? "", country: address.country, isDefault: address.isDefault };
+    setAccount((current) => current ? { ...current, addresses: (current.addresses ?? []).map((item) => item.id === id ? mapped : address.isDefault ? { ...item, isDefault: false } : item) } : current);
+    return mapped;
+  }, []);
 
-      const nextEmail = email?.trim().toLowerCase();
-      if (nextEmail && nextEmail !== stored.email.toLowerCase()) {
-        if (accounts.some((candidate) => candidate.id !== stored.id && candidate.email.toLowerCase() === nextEmail)) {
-          throw new Error("An account already uses that email address.");
-        }
-      }
+  const removeAddress = useCallback(async (id: string) => {
+    await apiRequest(`/users/me/addresses/${encodeURIComponent(id)}`, { method: "DELETE" });
+    setAccount((current) => current ? { ...current, addresses: (current.addresses ?? []).filter((item) => item.id !== id) } : current);
+  }, []);
 
-      const next: StoredAccount = {
-        ...stored,
-        ...(nextEmail ? { email: nextEmail } : {}),
-        ...(password
-          ? {
-              passwordSalt: encodeBytes(crypto.getRandomValues(new Uint8Array(16))),
-              passwordHash: "",
-            }
-          : {}),
-      };
-      if (password) next.passwordHash = await hashPassword(password, next.passwordSalt);
-      localStorage.setItem(
-        ACCOUNTS_KEY,
-        JSON.stringify(accounts.map((candidate) => (candidate.id === stored.id ? next : candidate))),
-      );
-      setAccount(toProfile(next));
-    },
-    [],
-  );
+  const requestEmailVerification = useCallback(async (email: string) => {
+    await apiRequest("/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) });
+  }, []);
+
+  const requestMyEmailVerification = useCallback(async () => {
+    const result = await apiRequest<{ deliveryConfirmed: boolean; alreadyVerified?: boolean }>("/auth/me/resend-verification", { method: "POST" });
+    return result.alreadyVerified ? "already-verified" : result.deliveryConfirmed ? "confirmed" : "not-confirmed";
+  }, []);
+
+  const submitSellerVerification = useCallback(async () => {
+    await apiRequest("/suppliers/me/verification/submit", { method: "POST" });
+    const user = await apiRequest<BackendMe>("/users/me");
+    setAccount(fromBackend(user));
+  }, []);
+
+  const uploadSellerVerificationDocument = useCallback(async (file: File, documentType: string) => {
+    const formData = new FormData();
+    formData.append("documentType", documentType);
+    formData.append("file", file);
+    await apiUpload("/suppliers/me/verification/documents", formData);
+  }, []);
+
+  const uploadWholesaleBusinessDocument = useCallback(async (file: File, documentType: string) => {
+    const formData = new FormData();
+    formData.append("documentType", documentType);
+    formData.append("file", file);
+    await apiUpload("/wholesale/business/documents", formData);
+  }, []);
 
   const value = useMemo(
-    () => ({ account, ready, register, registerWholesale, signIn, signOut, updateProfile, updateCredentials }),
-    [account, ready, register, registerWholesale, signIn, signOut, updateProfile, updateCredentials],
+    () => ({
+      account,
+      ready,
+      register,
+      registerWholesale,
+      signIn,
+      signOut,
+      updateProfile,
+      updateCredentials,
+      uploadAvatar,
+      removeAvatar,
+      createAddress,
+      updateAddress,
+      removeAddress,
+      requestEmailVerification,
+      requestMyEmailVerification,
+      submitSellerVerification,
+      uploadSellerVerificationDocument,
+      uploadWholesaleBusinessDocument,
+    }),
+    [
+      account,
+      ready,
+      register,
+      registerWholesale,
+      signIn,
+      signOut,
+      updateProfile,
+      updateCredentials,
+      uploadAvatar,
+      removeAvatar,
+      createAddress,
+      updateAddress,
+      removeAddress,
+      requestEmailVerification,
+      requestMyEmailVerification,
+      submitSellerVerification,
+      uploadSellerVerificationDocument,
+      uploadWholesaleBusinessDocument,
+    ],
   );
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
